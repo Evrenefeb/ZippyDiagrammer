@@ -5,6 +5,34 @@ Format [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) prensiplerini te
 
 ---
 
+## [0.4.0] - 2026-12-28 — Dalga 4 (Animasyon Motoru, Adım Adım Simülasyon & PlaybackDock)
+
+Dalga 4 alt milestone'ları (`M3.1` → `M3.2` → `M3.3`) dondurulmuş çekirdek sözleşmelere bağlı kalınarak lineer sıra ve tam doğrulamayla (`typecheck`, `lint`, `vitest`, `build`) geliştirilip `main` dalına işlenmiştir.
+
+### Eklendi (Added)
+
+#### `M3.1` — Otomatik SVG DOM Animasyon Motoru (commit `f444552`)
+- **`ZippyAnimatorEngine` (`src/engine/animator/animatorEngine.ts`, `index.ts`):**
+  - `AnimatorEngine` sözleşmesini uygulayan, yalnızca deterministik `[data-zd-id]` hedeflerine bağlanan (`R-01`) ve `<script>` içermeyen saf CSS `@keyframes` üreten (`buildCssAnimations` — `R-03`, `R-04`) animasyon motoru kuruldu (`flow`, `pulse`, `glow`, `fade`, `highlight`, `dash`).
+  - `Auto-Run` kapalıyken tek seferlik oynatma ve süre sonunda otomatik DOM temizliği yapan **`Run`** (`run()`) ile yeni SVG render'larında otomatik devreye girip kapatıldığında tüm sınıf/stilleri temizleyen **`Auto-Run`** (`setAutoRun()`) desteği sağlandı.
+- **Birim Testleri (`tests/unit/engines.test.ts`):** Deterministik `data-zd-id` hedefleme, zamanlayıcı temizliği, yeniden render sürekliliği ve CSS enjeksiyon güvenliği testleri eklendi.
+
+#### `M3.2` — Adım Adım Simülasyon Motoru (commit `ebbbd85`)
+- **`ZippySimulatorEngine` (`src/engine/simulator/simulatorEngine.ts`, `index.ts`):**
+  - Sıralı `simulationSteps` listesini `order` alanına göre yürüten (`play`, `pause`, `next`, `prev`, `goToStep`, `reset`) ve ilk/son adımda sınır taşmasını engelleyen motor yazıldı.
+  - Aktif adımdaki `[data-zd-id]` öğesini odak vurgusuyla öne çıkarıp diğer öğeleri yumuşak biçimde solduran stil yönetimi ve boş/yalnızca boşluklu değerleri `null`'a indirgeyen opsiyonel **`activeCaption`** desteği eklendi.
+- **Birim Testleri (`tests/unit/engines.test.ts`):** Adım sıralama, sınır koruması, `play/pause/resume/reset` döngüsü ve `caption` normalizasyon testleri eklendi.
+
+#### `M3.3` — Simülasyon Paneli & Çift Modlu `PlaybackDock`
+- **`SimulationPanel.tsx` (`src/components/sidebar/SimulationPanel.tsx`):** Sol sidebar `Simülasyon` sekmesi için HTML5 sürükle-bırak ve klavye/buton destekli sıralanabilir adım kartları (`data-zd-id` hedef seçici, efekt türü, süre, opsiyonel `caption`, `+ Adım Ekle` ve silme) oluşturuldu.
+- **`PlaybackDock.tsx` (`src/components/controls/PlaybackDock.tsx`):**
+  - Tuval altında yüzen `[ Animasyon | Simülasyon ]` modlu kontrol çubuğu ve `.zd-canvas-scope svg` canlı `MutationObserver` bağlantısı eklendi.
+  - **Animasyon Modu:** `Run` / `Durdur` butonları, `Auto-Run` anahtarı ve aktif efekt sayacı.
+  - **Simülasyon Modu:** `Geri`, `Oynat/Duraklat`, `İleri`, `Sıfırla` butonları, adım sayacı (`2 / 5`) ve yalnızca aktif adımda dolu `caption` bulunduğunda DOM'da yer kaplayan açıklama şeridi.
+- **Bileşen Testleri (`tests/unit/components/PlaybackDock.test.tsx`) & Canlı Bağlantı (`src/App.tsx`):** Mod geçişi, `caption` görünür/gizli DOM davranışı ve oynatıcı kontrolleri için RTL testleri yazılıp `AppShell` içine bağlandı.
+
+---
+
 ## [0.3.0] - 2026-12-28 — Dalga 3 (Hibrit Arayüz, CodeMirror Editörü, Tuval & Tema Sistemi)
 
 Dalga 3 alt milestone'ları (`M2.1`, `M2.2`, `M2.3`, `M2.4`, `M2.5`) dondurulmuş sözleşmelere bağlı kalınarak 5 ayrı izole Git branch'inde paralel geliştirilmiş, sıfır çakışmayla `main` dalına birleştirilmiş ve `src/App.tsx` üzerinde canlı hibrit çalışma alanı olarak bağlanmıştır.

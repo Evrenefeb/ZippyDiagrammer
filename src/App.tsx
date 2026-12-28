@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, type CSSProperties } from 'react';
 import { configureDiagramStore, useDiagramStore } from '@/app/store';
 import { CanvasWorkspace } from '@/components/canvas';
+import { PlaybackDock } from '@/components/controls/PlaybackDock';
 import { SyntaxErrorBanner } from '@/components/controls/SyntaxErrorBanner';
 import { AppShell } from '@/components/layout';
 import { CodeEditorPanel } from '@/components/sidebar/CodeEditorPanel';
+import { SimulationPanel } from '@/components/sidebar/SimulationPanel';
 import { ThemeEditorPanel } from '@/components/sidebar/ThemeEditorPanel';
 import { defaultAdapterRegistry } from '@/core/adapters';
 import type { DiagramType } from '@/core/schema';
@@ -85,11 +87,13 @@ export function App() {
     <AppShell
       topBarProps={{ onDiagramTypeSelect: handleDiagramTypeSelect }}
       codePanel={<CodeEditorPanel />}
+      simulationPanel={<SimulationPanel />}
       themePanel={<ThemeEditorPanel />}
       canvasSlot={
         <CanvasWorkspace style={canvasStyle} customCssText={scopedCustomCss} />
       }
       errorBannerSlot={<SyntaxErrorBanner />}
+      playbackDockSlot={<PlaybackDock />}
     />
   );
 }
