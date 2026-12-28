@@ -5,6 +5,39 @@ Format [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) prensiplerini te
 
 ---
 
+## [0.3.0] - 2026-12-28 — Dalga 3 (Hibrit Arayüz, CodeMirror Editörü, Tuval & Tema Sistemi)
+
+Dalga 3 alt milestone'ları (`M2.1`, `M2.2`, `M2.3`, `M2.4`, `M2.5`) dondurulmuş sözleşmelere bağlı kalınarak 5 ayrı izole Git branch'inde paralel geliştirilmiş, sıfır çakışmayla `main` dalına birleştirilmiş ve `src/App.tsx` üzerinde canlı hibrit çalışma alanı olarak bağlanmıştır.
+
+### Eklendi (Added)
+
+#### `M2.1` — App Shell & TopBar (`feat/m2-1-app-shell-topbar`, commit `6b750bc`)
+- **`TopBar.tsx` (`src/components/layout/TopBar.tsx`):** `48px` yüksekliğinde koyu stüdyo üst çubuğu; dosya seçici/kaydetme/silme menüsü, satır içi başlık düzenleme, `Structured` sekmesi ve pasif `Freeform (M6)` yer tutucusu, `Flowchart` / `Sequence` seçici, `Undo/Redo` (`Ctrl+Z` / `Ctrl+Y`) kısayolları ve `.json` / `.md` / `.svg` dışa aktarma menü iskeleti.
+- **`AppShell.tsx` (`src/components/layout/AppShell.tsx`):** Üç bölgeli masaüstü çalışma alanı; fareyle ve klavyeyle boyutlandırılabilen `320px–420px` sol sidebar (`Kod`, `Simülasyon`, `Tema` sekmeleri) ve altta engelleyici olmayan `playbackDockSlot` / `errorBannerSlot` katmanlarına sahip tuval bölgesi.
+
+#### `M2.2` — Canlı Kod Editörü (`feat/m2-2-code-editor`, commit `df4beb3`)
+- **`CodeEditorPanel.tsx` & `src/components/sidebar/code/`:** `CodeMirror 6` tabanlı canlı Mermaid editörü (`lineNumbers`, sözdizimi vurgulama, koyu/açık tema geçişi), **250ms debounce** ile `source: 'code'` güncellemesi, `externalSyncAnnotation` ile çift yönlü döngü önleme (`R-02`) ve düzenleme sırasında kayıpsız korunan `%% @zd-meta` gizle/göster anahtarı.
+
+#### `M2.3` — Etkileşimli Tuval & `ContextualToolbar` (`feat/m2-3-canvas-toolbar`, commit `008afd5`)
+- **`mermaidRenderer.ts`:** Adaptör öncelikli doğrulama, `DOMParser` + `document.importNode` ile `<script>`'siz SVG yerleştirme ve deterministik `data-zd-id` / `data-zd-kind` etiketleme (`R-01`).
+- **`usePanZoom.ts` & `CanvasWorkspace.tsx`:** Noktalı stüdyo ızgaralı Pan/Zoom tuval (`Fit to View`, `Reset Zoom`, zoom kontrolü), `--zd-*` tema değişkeni entegrasyonu, `syntaxError` durumunda tuvalin tamamen temizlenmesi (Kural 6) ve `[data-zd-id]` üzerinden seçim çerçevesi.
+- **`ContextualToolbar.tsx`:** Seçili öğe üzerinde Miro/ArkDraw tarzı yüzen menü (`+ Bağlı Düğüm Ekle`, `Etiket Düzenle`, `Animasyon Seç`, `Simülasyona Ekle`, `Sil` — tümü `source: 'canvas'`).
+
+#### `M2.4` — Hata & Kurtarma Şeridi (`feat/m2-4-error-banner`, commit `eb505b7`)
+- **`SyntaxErrorBanner.tsx` & `tests/unit/components/SyntaxErrorBanner.test.tsx`:** Geçersiz sözdiziminde hata mesajını ve varsa satır/sütun rozetini gösteren kırmızı uyarı şeridi (`role="alert"`) ve doğrudan `undoToLastValid('system')` çağıran **`Geri Al (Ctrl+Z)`** butonu (6 RTL birim testi).
+
+#### `M2.5` — Tema Motoru & `ThemeEditorPanel` (`feat/m2-5-theme-system`, commit `f1fb0c8`)
+- **`src/engine/themes/`:** *Clean Modern*, *Dark Neon* ve *Minimal Sketch* preset'leri, `--zd-*` CSS değişken eşleştiricisi (`tokensToCssVariables`), yorum gizleme saldırılarına karşı güçlendirilmiş `.zd-canvas-scope` CSS sınırlayıcısı (`scopeCustomCss` — `R-04`) ve Zod doğrulamalı `.theme.json` ayrıştırıcısı (`parseThemeJson`).
+- **`ThemeEditorPanel.tsx` & `tests/unit/components/ThemeEditorPanel.test.tsx`:** Preset kartları, UI-first renk/boyut/çizgi stili kontrolleri, `.theme.json` içe/dışa aktarma ve varsayılan olarak kapalı gelen **Advanced Custom CSS** bölümü (5 RTL & güvenlik testi).
+
+#### Dalga 3 Canlı Entegrasyon (`src/App.tsx`)
+- `LocalStorageAdapter`, `defaultAdapterRegistry`, `resolveThemeDefinition`, `AppShell`, `CodeEditorPanel`, `ThemeEditorPanel`, `CanvasWorkspace` ve `SyntaxErrorBanner` tek bir canlı hibrit çalışma alanında bağlandı.
+
+### Düzeltildi (Fixed)
+- **Mermaid v11 SVG Tema Özgüllüğü (`src/components/canvas/CanvasWorkspace.tsx`):** Canlı tarayıcı doğrulamasında yakalanan, Mermaid v11'in satır içi `#zd-mermaid-*` ID seçicilerinin `.zd-canvas-scope` tema kurallarını ezmesi sorunu çözüldü; düğüm dolguları, kenarlıklar, metinler, ok çizgileri, ok uçları ve Sequence bileşenleri artık `Dark Neon` dahil tüm preset'leri ve UI kontrollerini birebir yansıtmaktadır.
+
+---
+
 ## [0.2.0] - 2026-12-28 — Dalga 2 (CI & Test, Local Storage, Store/History, Adaptörler)
 
 Dalga 2 alt milestone'ları (`M0.3`, `M1.1`, `M1.2`, `M1.3`) dondurulmuş `M0.2` sözleşmelerine bağlı kalınarak 4 ayrı izole Git branch'inde paralel geliştirilmiş ve sıfır çakışmayla `main` dalına birleştirilmiştir.

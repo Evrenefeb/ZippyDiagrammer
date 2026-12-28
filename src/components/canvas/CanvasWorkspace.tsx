@@ -50,63 +50,81 @@ const SCOPED_CANVAS_CSS = `
 .${CANVAS_SCOPE_CLASS} svg .node polygon,
 .${CANVAS_SCOPE_CLASS} svg .node circle,
 .${CANVAS_SCOPE_CLASS} svg .node ellipse,
-.${CANVAS_SCOPE_CLASS} svg .node path {
-  fill: var(--zd-node-bg, #ffffff);
-  stroke: var(--zd-node-border, #334155);
-  stroke-width: var(--zd-border-width, 1.5px);
+.${CANVAS_SCOPE_CLASS} svg .node path,
+.${CANVAS_SCOPE_CLASS} svg .node .label-container {
+  fill: var(--zd-node-bg, #ffffff) !important;
+  stroke: var(--zd-node-border, #334155) !important;
+  stroke-width: var(--zd-border-width, 1.5px) !important;
 }
 
-.${CANVAS_SCOPE_CLASS} svg .node rect {
+.${CANVAS_SCOPE_CLASS} svg .node rect,
+.${CANVAS_SCOPE_CLASS} svg .node .label-container {
   rx: var(--zd-border-radius, 8px);
   ry: var(--zd-border-radius, 8px);
 }
 
 .${CANVAS_SCOPE_CLASS} svg .nodeLabel,
 .${CANVAS_SCOPE_CLASS} svg .node .label,
+.${CANVAS_SCOPE_CLASS} svg .node foreignObject div,
+.${CANVAS_SCOPE_CLASS} svg .node foreignObject span,
+.${CANVAS_SCOPE_CLASS} svg .node foreignObject p,
 .${CANVAS_SCOPE_CLASS} svg .node text,
-.${CANVAS_SCOPE_CLASS} svg text.actor {
-  fill: var(--zd-node-text, #0f172a);
-  color: var(--zd-node-text, #0f172a);
-  font-family: var(--zd-font-family, Inter, system-ui, sans-serif);
-  font-size: var(--zd-font-size, 14px);
+.${CANVAS_SCOPE_CLASS} svg text.actor,
+.${CANVAS_SCOPE_CLASS} svg text.actor > tspan {
+  fill: var(--zd-node-text, #0f172a) !important;
+  color: var(--zd-node-text, #0f172a) !important;
+  font-family: var(--zd-font-family, Inter, system-ui, sans-serif) !important;
+  font-size: var(--zd-font-size, 14px) !important;
 }
 
 .${CANVAS_SCOPE_CLASS} svg .edgePath path,
 .${CANVAS_SCOPE_CLASS} svg .flowchart-link {
-  stroke: var(--zd-edge-color, #475569);
-  stroke-width: var(--zd-border-width, 1.5px);
+  stroke: var(--zd-edge-color, #475569) !important;
+  stroke-width: var(--zd-border-width, 1.5px) !important;
 }
 
-.${CANVAS_SCOPE_CLASS} svg marker path {
-  fill: var(--zd-edge-color, #475569);
-  stroke: var(--zd-edge-color, #475569);
+.${CANVAS_SCOPE_CLASS} svg .edgePath path:not([data-zd-anim]),
+.${CANVAS_SCOPE_CLASS} svg .flowchart-link:not([data-zd-anim]),
+.${CANVAS_SCOPE_CLASS} svg .messageLine0:not([data-zd-anim]),
+.${CANVAS_SCOPE_CLASS} svg .messageLine1:not([data-zd-anim]) {
+  stroke-dasharray: var(--zd-edge-dasharray, none);
+}
+
+.${CANVAS_SCOPE_CLASS} svg marker path,
+.${CANVAS_SCOPE_CLASS} svg .arrowheadPath {
+  fill: var(--zd-edge-color, #475569) !important;
+  stroke: var(--zd-edge-color, #475569) !important;
 }
 
 .${CANVAS_SCOPE_CLASS} svg .edgeLabel,
 .${CANVAS_SCOPE_CLASS} svg .edgeLabel rect,
-.${CANVAS_SCOPE_CLASS} svg .edgeLabel span {
-  background-color: var(--zd-edge-label-bg, #f1f5f9);
-  fill: var(--zd-edge-label-bg, #f1f5f9);
-  color: var(--zd-edge-label-color, #334155);
-  font-family: var(--zd-font-family, Inter, system-ui, sans-serif);
+.${CANVAS_SCOPE_CLASS} svg .edgeLabel span,
+.${CANVAS_SCOPE_CLASS} svg .edgeLabel p,
+.${CANVAS_SCOPE_CLASS} svg .edgeLabel foreignObject div {
+  background-color: var(--zd-edge-label-bg, #f1f5f9) !important;
+  fill: var(--zd-edge-label-bg, #f1f5f9) !important;
+  color: var(--zd-edge-label-color, #334155) !important;
+  font-family: var(--zd-font-family, Inter, system-ui, sans-serif) !important;
 }
 
-.${CANVAS_SCOPE_CLASS} svg .actor {
-  fill: var(--zd-node-bg, #ffffff);
-  stroke: var(--zd-node-border, #334155);
-  stroke-width: var(--zd-border-width, 1.5px);
+.${CANVAS_SCOPE_CLASS} svg .actor,
+.${CANVAS_SCOPE_CLASS} svg rect.actor {
+  fill: var(--zd-node-bg, #ffffff) !important;
+  stroke: var(--zd-node-border, #334155) !important;
+  stroke-width: var(--zd-border-width, 1.5px) !important;
 }
 
 .${CANVAS_SCOPE_CLASS} svg .messageLine0,
 .${CANVAS_SCOPE_CLASS} svg .messageLine1 {
-  stroke: var(--zd-edge-color, #475569);
-  stroke-width: var(--zd-border-width, 1.5px);
+  stroke: var(--zd-edge-color, #475569) !important;
+  stroke-width: var(--zd-border-width, 1.5px) !important;
 }
 
 .${CANVAS_SCOPE_CLASS} svg .messageText {
-  fill: var(--zd-node-text, #0f172a);
-  font-family: var(--zd-font-family, Inter, system-ui, sans-serif);
-  font-size: var(--zd-font-size, 14px);
+  fill: var(--zd-node-text, #0f172a) !important;
+  color: var(--zd-node-text, #0f172a) !important;
+  font-family: var(--zd-font-family, Inter, system-ui, sans-serif) !important;
+  font-size: var(--zd-font-size, 14px) !important;
 }
 
 .${CANVAS_SCOPE_CLASS} svg [${DATA_ZD_ID_ATTR}] {

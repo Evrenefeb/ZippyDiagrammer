@@ -1,10 +1,95 @@
+import { useCallback, useEffect, useMemo, type CSSProperties } from 'react';
+import { configureDiagramStore, useDiagramStore } from '@/app/store';
+import { CanvasWorkspace } from '@/components/canvas';
+import { SyntaxErrorBanner } from '@/components/controls/SyntaxErrorBanner';
+import { AppShell } from '@/components/layout';
+import { CodeEditorPanel } from '@/components/sidebar/CodeEditorPanel';
+import { ThemeEditorPanel } from '@/components/sidebar/ThemeEditorPanel';
+import { defaultAdapterRegistry } from '@/core/adapters';
+import type { DiagramType } from '@/core/schema';
+import { LocalStorageAdapter } from '@/core/storage';
+import {
+  resolveThemeDefinition,
+  scopeCustomCss,
+  tokensToCssVariables,
+} from '@/engine/themes';
+
+let isStoreConfigured = false;
+
+function ensureStoreConfigured(): void {
+  if (isStoreConfigured) {
+    return;
+  }
+  isStoreConfigured = true;
+  configureDiagramStore({
+    storage: new LocalStorageAdapter(),
+    adapters: defaultAdapterRegistry,
+  });
+}
+
+ensureStoreConfigured();
+
 export function App() {
+  const activeThemeId = useDiagramStore((state) => state.activeThemeId);
+  const customThemes = useDiagramStore((state) => state.customThemes);
+  const initialize = useDiagramStore((state) => state.initialize);
+  const setDiagramType = useDiagramStore((state) => state.setDiagramType);
+  const setMermaidSource = useDiagramStore((state) => state.setMermaidSource);
+  const setSelectedElementId = useDiagramStore(
+    (state) => state.setSelectedElementId,
+  );
+
+  useEffect(() => {
+    void initialize();
+  }, [initialize]);
+
+  const activeTheme = useMemo(
+    () => resolveThemeDefinition(activeThemeId, customThemes),
+    [activeThemeId, customThemes],
+  );
+
+  const canvasStyle = useMemo(
+    () => tokensToCssVariables(activeTheme.tokens) as CSSProperties,
+    [activeTheme.tokens],
+  );
+
+  const scopedCustomCss = useMemo(() => {
+    const raw = activeTheme.customCSS.trim();
+    if (!raw) {
+      return '';
+    }
+    try {
+      return scopeCustomCss(raw);
+    } catch {
+      return '';
+    }
+  }, [activeTheme.customCSS]);
+
+  const handleDiagramTypeSelect = useCallback(
+    (nextType: DiagramType) => {
+      const currentSource = useDiagramStore.getState().mermaidSource;
+      const detected = defaultAdapterRegistry.detect(currentSource);
+      const targetAdapter = defaultAdapterRegistry.get(nextType);
+
+      setSelectedElementId(null);
+      setDiagramType(nextType, 'system');
+
+      if (targetAdapter && (!detected || detected.type !== nextType)) {
+        setMermaidSource(targetAdapter.defaultTemplate, 'system');
+      }
+    },
+    [setDiagramType, setMermaidSource, setSelectedElementId],
+  );
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">Zippy Diagrammer</h1>
-      <p className="max-w-md text-sm text-slate-400">
-        Local-First hybrid Mermaid diagram editor with dual-mode Animation &amp; Step Simulation.
-      </p>
-    </main>
+    <AppShell
+      topBarProps={{ onDiagramTypeSelect: handleDiagramTypeSelect }}
+      codePanel={<CodeEditorPanel />}
+      themePanel={<ThemeEditorPanel />}
+      canvasSlot={
+        <CanvasWorkspace style={canvasStyle} customCssText={scopedCustomCss} />
+      }
+      errorBannerSlot={<SyntaxErrorBanner />}
+    />
   );
 }
