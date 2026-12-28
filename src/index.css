@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+:root {
+  --zd-canvas-bg: #ffffff;
+  --zd-node-bg: #f8fafc;
+  --zd-node-border: #334155;
+  --zd-node-text: #0f172a;
+  --zd-edge-color: #475569;
+  --zd-edge-label-bg: #ffffff;
+  --zd-edge-label-color: #334155;
+  --zd-accent: #2563eb;
+  --zd-highlight: #f59e0b;
+  --zd-error: #dc2626;
+  --zd-font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --zd-font-size: 14px;
+  --zd-border-radius: 8px;
+  --zd-border-width: 1.5px;
+}
