@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, type CSSProperties } from 'react';
 import { configureDiagramStore, useDiagramStore } from '@/app/store';
-import { CanvasWorkspace } from '@/components/canvas';
 import { PlaybackDock } from '@/components/controls/PlaybackDock';
 import { SyntaxErrorBanner } from '@/components/controls/SyntaxErrorBanner';
+import { FlowchartWorkspace } from '@/components/flowchart';
 import { AppShell } from '@/components/layout';
+import { SequenceWorkspace } from '@/components/sequence';
 import { CodeEditorPanel } from '@/components/sidebar/CodeEditorPanel';
 import { SimulationPanel } from '@/components/sidebar/SimulationPanel';
 import { ThemeEditorPanel } from '@/components/sidebar/ThemeEditorPanel';
@@ -32,6 +33,7 @@ function ensureStoreConfigured(): void {
 ensureStoreConfigured();
 
 export function App() {
+  const diagramType = useDiagramStore((state) => state.diagramType);
   const activeThemeId = useDiagramStore((state) => state.activeThemeId);
   const customThemes = useDiagramStore((state) => state.customThemes);
   const initialize = useDiagramStore((state) => state.initialize);
@@ -90,7 +92,17 @@ export function App() {
       simulationPanel={<SimulationPanel />}
       themePanel={<ThemeEditorPanel />}
       canvasSlot={
-        <CanvasWorkspace style={canvasStyle} customCssText={scopedCustomCss} />
+        diagramType === 'sequence' ? (
+          <SequenceWorkspace
+            style={canvasStyle}
+            customCssText={scopedCustomCss}
+          />
+        ) : (
+          <FlowchartWorkspace
+            style={canvasStyle}
+            customCssText={scopedCustomCss}
+          />
+        )
       }
       errorBannerSlot={<SyntaxErrorBanner />}
       playbackDockSlot={<PlaybackDock />}

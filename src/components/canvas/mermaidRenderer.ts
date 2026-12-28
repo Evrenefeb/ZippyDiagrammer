@@ -96,6 +96,69 @@ export function sanitizeSvgElement(svgEl: SVGSVGElement): void {
   }
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+export const DATA_ZD_HIT_FOR_ATTR = 'data-zd-hit-for' as const;
+const ARROW_HIT_STROKE_WIDTH_PX = 20;
+
+/**
+ * Adds invisible wide-stroke hit targets (`data-zd-hit-for`) behind annotated edges and
+ * sequence messages so thin arrows are effortless to click without altering visual stroke width.
+ */
+function injectArrowHitTargets(svgEl: SVGSVGElement): void {
+  const doc = svgEl.ownerDocument;
+  const annotatedArrows = svgEl.querySelectorAll<SVGElement>(
+    `[${DATA_ZD_ID_ATTR}][${DATA_ZD_KIND_ATTR}="edge"], [${DATA_ZD_ID_ATTR}][${DATA_ZD_KIND_ATTR}="message"]`,
+  );
+
+  for (const arrowEl of Array.from(annotatedArrows)) {
+    const zdId = arrowEl.getAttribute(DATA_ZD_ID_ATTR);
+    if (!zdId) {
+      continue;
+    }
+
+    const tag = arrowEl.tagName.toLowerCase();
+    const strokeGeometries: SVGElement[] =
+      tag === 'path' || tag === 'line' || tag === 'polyline'
+        ? [arrowEl]
+        : Array.from(
+            arrowEl.querySelectorAll<SVGElement>('path, line, polyline'),
+          );
+
+    for (const geom of strokeGeometries) {
+      const parent = geom.parentNode;
+      if (!parent) {
+        continue;
+      }
+
+      const geomTag = geom.tagName.toLowerCase();
+      const hitEl = doc.createElementNS(SVG_NS, geomTag);
+
+      // Copy geometry-defining attributes only
+      for (const attr of ['d', 'x1', 'y1', 'x2', 'y2', 'points', 'transform']) {
+        const val = geom.getAttribute(attr);
+        if (val !== null) {
+          hitEl.setAttribute(attr, val);
+        }
+      }
+
+      hitEl.setAttribute(DATA_ZD_HIT_FOR_ATTR, zdId);
+      hitEl.setAttribute('data-zd-hit-target', 'true');
+      hitEl.setAttribute('fill', 'none');
+      hitEl.setAttribute('stroke', 'transparent');
+      hitEl.setAttribute('stroke-width', String(ARROW_HIT_STROKE_WIDTH_PX));
+      hitEl.setAttribute('stroke-linecap', 'round');
+      hitEl.setAttribute('stroke-linejoin', 'round');
+      hitEl.setAttribute('pointer-events', 'stroke');
+      hitEl.setAttribute(
+        'style',
+        `cursor: pointer; fill: none !important; stroke: transparent !important; stroke-width: ${ARROW_HIT_STROKE_WIDTH_PX}px !important; marker-start: none !important; marker-end: none !important;`,
+      );
+
+      parent.insertBefore(hitEl, geom.nextSibling);
+    }
+  }
+}
+
 function applyResponsiveSvgStyles(svgEl: SVGSVGElement): void {
   const existingStyle = svgEl.getAttribute('style') ?? '';
   const cleanedStyle = existingStyle
@@ -195,6 +258,9 @@ export async function renderMermaidWithAnnotations(
   sanitizeSvgElement(svgEl);
 
   const annotatedMap = adapter.annotateSvg(svgEl, parsed);
+
+  // Inject invisible wide-stroke hit targets for thin edges/messages before finalizing SVG.
+  injectArrowHitTargets(svgEl);
 
   // Guarantee attributes remain intact & ensure no script/event leaked after annotation.
   sanitizeSvgElement(svgEl);

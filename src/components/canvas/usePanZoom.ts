@@ -23,6 +23,11 @@ export interface UsePanZoomOptions {
   readonly viewportRef?: RefObject<HTMLElement | null>;
   readonly minScale?: number;
   readonly maxScale?: number;
+  /**
+   * When true, left-click dragging on empty background pans the canvas.
+   * When false (default select/marquee mode), middle-click or Space+left-click pans.
+   */
+  readonly allowLeftButtonPan?: boolean;
 }
 
 export interface UsePanZoomResult {
@@ -47,7 +52,10 @@ export interface UsePanZoomResult {
 const DEFAULT_TRANSFORM: PanZoomTransform = { x: 0, y: 0, scale: 1 };
 
 const NO_PAN_SELECTOR =
-  '[data-zd-id], button, input, select, textarea, [role="toolbar"], [role="menu"], [data-zd-no-pan="true"]';
+  '[data-zd-id], [data-zd-hit-for], button, input, select, textarea, [role="toolbar"], [role="menu"], [data-zd-no-pan="true"]';
+
+const UI_CONTROL_SELECTOR =
+  'button, input, select, textarea, [role="toolbar"], [role="menu"], [data-zd-no-pan="true"]';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -84,6 +92,7 @@ function zoomAroundPoint(
 export function usePanZoom(options: UsePanZoomOptions = {}): UsePanZoomResult {
   const minScale = options.minScale ?? MIN_ZOOM_SCALE;
   const maxScale = options.maxScale ?? MAX_ZOOM_SCALE;
+  const allowLeftButtonPan = options.allowLeftButtonPan ?? true;
   const viewportRef = options.viewportRef;
 
   const [transform, setTransform] = useState<PanZoomTransform>(DEFAULT_TRANSFORM);
@@ -225,32 +234,47 @@ export function usePanZoom(options: UsePanZoomOptions = {}): UsePanZoomResult {
     [maxScale, minScale],
   );
 
-  const onPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
-    if (event.button !== 0) {
-      return;
-    }
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const isMiddleButton = event.button === 1;
+      const isLeftButton = event.button === 0;
 
-    const target = event.target;
-    if (target instanceof Element && target.closest(NO_PAN_SELECTOR)) {
-      return;
-    }
+      if (!isMiddleButton && !(isLeftButton && allowLeftButtonPan)) {
+        return;
+      }
 
-    didPanRef.current = false;
-    dragStateRef.current = {
-      pointerId: event.pointerId,
-      startClientX: event.clientX,
-      startClientY: event.clientY,
-      originX: transformRef.current.x,
-      originY: transformRef.current.y,
-      moved: false,
-    };
+      const target = event.target;
+      if (target instanceof Element) {
+        if (target.closest(UI_CONTROL_SELECTOR)) {
+          return;
+        }
+        if (isLeftButton && target.closest(NO_PAN_SELECTOR)) {
+          return;
+        }
+      }
 
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // Ignore pointer capture errors in synthetic test environments.
-    }
-  }, []);
+      if (isMiddleButton) {
+        event.preventDefault();
+      }
+
+      didPanRef.current = false;
+      dragStateRef.current = {
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        originX: transformRef.current.x,
+        originY: transformRef.current.y,
+        moved: false,
+      };
+
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Ignore pointer capture errors in synthetic test environments.
+      }
+    },
+    [allowLeftButtonPan],
+  );
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     const drag = dragStateRef.current;

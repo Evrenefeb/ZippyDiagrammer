@@ -24,6 +24,11 @@ export const SIM_ACTIVE_ATTR = 'data-zd-sim-active' as const;
 export const SIM_ANIM_OWNER_ATTR = 'data-zd-sim-anim' as const;
 
 /**
+ * Attribute marking cloned stroke overlay elements used to render flowing balls in simulation.
+ */
+export const SIM_FLOW_OVERLAY_ATTR = 'data-zd-sim-flow-overlay' as const;
+
+/**
  * Base CSS class placed on the active simulation step target.
  */
 export const SIM_ACTIVE_CLASS = 'zd-sim-active' as const;
@@ -46,7 +51,7 @@ const STROKE_EFFECTS: ReadonlySet<AnimationEffect> = new Set<AnimationEffect>([
 
 const SIM_KEYFRAMES_BY_EFFECT: Readonly<Record<AnimationEffect, string>> = {
   flow: `@keyframes zd-sim-kf-flow {
-  0% { stroke-dashoffset: 32; }
+  0% { stroke-dashoffset: 20; }
   100% { stroke-dashoffset: 0; }
 }`,
   dash: `@keyframes zd-sim-kf-dash {
@@ -54,8 +59,14 @@ const SIM_KEYFRAMES_BY_EFFECT: Readonly<Record<AnimationEffect, string>> = {
   100% { stroke-dashoffset: 0; }
 }`,
   pulse: `@keyframes zd-sim-kf-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.07); }
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 2px var(--zd-highlight, #f59e0b));
+  }
+  50% {
+    opacity: 0.72;
+    filter: drop-shadow(0 0 12px var(--zd-highlight, #f59e0b));
+  }
 }`,
   glow: `@keyframes zd-sim-kf-glow {
   0%, 100% {
@@ -74,11 +85,10 @@ const SIM_KEYFRAMES_BY_EFFECT: Readonly<Record<AnimationEffect, string>> = {
   highlight: `@keyframes zd-sim-kf-highlight {
   0%, 100% {
     filter: drop-shadow(0 0 4px var(--zd-highlight, #f59e0b));
-    transform: scale(1);
   }
   50% {
-    filter: drop-shadow(0 0 12px var(--zd-highlight, #f59e0b));
-    transform: scale(1.04);
+    filter: drop-shadow(0 0 14px var(--zd-highlight, #f59e0b))
+      drop-shadow(0 0 4px var(--zd-highlight, #f59e0b));
   }
 }`,
 };
@@ -150,8 +160,31 @@ function buildStepSimulationCss(step: SimulationStep): string {
   transition: opacity 180ms ease;
 }`;
 
+  if (step.effect === 'flow') {
+    const overlaySel = `[${SIM_FLOW_OVERLAY_ATTR}="${escapedId}"]`;
+    return [
+      keyframeBlock,
+      dimRule,
+      `${activeSel} {
+  opacity: 1;
+}`,
+      `${overlaySel} {
+  fill: none !important;
+  stroke: var(--zd-highlight, #f59e0b) !important;
+  stroke-width: 7px !important;
+  stroke-linecap: round !important;
+  stroke-dasharray: 0.1 19.9 !important;
+  marker-start: none !important;
+  marker-end: none !important;
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px var(--zd-highlight, #f59e0b));
+  animation: zd-sim-kf-flow ${durationMs}ms linear 0ms infinite;
+}`,
+    ].join('\n\n');
+  }
+
   if (STROKE_EFFECTS.has(step.effect)) {
-    const dashArray = step.effect === 'dash' ? '6 6' : '10 6';
+    const dashArray = '6 6';
     const strokeSel = [
       activeSel,
       `${activeSel} path`,
@@ -174,16 +207,26 @@ function buildStepSimulationCss(step: SimulationStep): string {
     ].join('\n\n');
   }
 
+  const shapeStrokeSel = [
+    `${activeSel} rect`,
+    `${activeSel} polygon`,
+    `${activeSel} circle`,
+    `${activeSel} ellipse`,
+    `${activeSel} path`,
+    `${activeSel} line`,
+    `${activeSel} polyline`,
+    activeSel,
+  ].join(',\n');
+
   return [
     keyframeBlock,
     dimRule,
     `${activeSel} {
   opacity: 1;
-  transform-box: fill-box;
-  transform-origin: center;
-  outline: 2px solid var(--zd-highlight, #f59e0b);
-  outline-offset: 4px;
   animation: zd-sim-kf-${step.effect} ${durationMs}ms ease-in-out 0ms infinite;
+}`,
+    `${shapeStrokeSel} {
+  stroke: var(--zd-highlight, #f59e0b) !important;
 }`,
   ].join('\n\n');
 }
@@ -207,7 +250,11 @@ export class ZippySimulatorEngine implements SimulatorEngine {
   private readonly listeners = new Set<(state: SimulatorState) => void>();
 
   public attach(svgRoot: SVGSVGElement | null): void {
-    if (this.svgRoot && this.svgRoot !== svgRoot) {
+    if (this.svgRoot === svgRoot) {
+      return;
+    }
+
+    if (this.svgRoot) {
       this.cleanupSvgDom(this.svgRoot);
     }
 
@@ -474,7 +521,10 @@ export class ZippySimulatorEngine implements SimulatorEngine {
     }
 
     const doc = svgRoot.ownerDocument;
-    const styleEl = doc.createElementNS(SVG_NS, 'style');
+    const isSvgContainer = svgRoot.tagName.toLowerCase() === 'svg';
+    const styleEl = isSvgContainer
+      ? doc.createElementNS(SVG_NS, 'style')
+      : doc.createElement('style');
     styleEl.setAttribute(SIMULATOR_STYLE_ATTR, 'true');
     styleEl.textContent = buildStepSimulationCss(step);
     svgRoot.insertBefore(styleEl, svgRoot.firstChild);
@@ -488,7 +538,9 @@ export class ZippySimulatorEngine implements SimulatorEngine {
         target.setAttribute(SIM_ANIM_OWNER_ATTR, 'true');
       }
 
-      if (STROKE_EFFECTS.has(step.effect)) {
+      if (step.effect === 'flow') {
+        this.injectFlowBallOverlays(doc, target, trimmedTargetId);
+      } else if (STROKE_EFFECTS.has(step.effect)) {
         const strokeChildren = target.querySelectorAll<SVGElement>(
           'path, line, polyline',
         );
@@ -502,7 +554,72 @@ export class ZippySimulatorEngine implements SimulatorEngine {
     }
   }
 
+  private injectFlowBallOverlays(
+    doc: Document,
+    target: SVGElement,
+    targetId: string,
+  ): void {
+    const tag = target.tagName.toLowerCase();
+    const isGeometry =
+      tag === 'path' ||
+      tag === 'line' ||
+      tag === 'polyline' ||
+      tag === 'rect' ||
+      tag === 'polygon' ||
+      tag === 'circle' ||
+      tag === 'ellipse';
+
+    const geometries: SVGElement[] = isGeometry
+      ? [target]
+      : Array.from(
+          target.querySelectorAll<SVGElement>(
+            'path, line, polyline, rect, polygon, circle, ellipse',
+          ),
+        ).filter((el) => !el.hasAttribute('data-zd-hit-target'));
+
+    const geomAttrs = [
+      'd',
+      'x1',
+      'y1',
+      'x2',
+      'y2',
+      'points',
+      'x',
+      'y',
+      'width',
+      'height',
+      'rx',
+      'ry',
+      'cx',
+      'cy',
+      'r',
+      'transform',
+    ];
+
+    for (const geom of geometries) {
+      const parent = geom.parentNode;
+      if (!parent) {
+        continue;
+      }
+      const overlay = doc.createElementNS(SVG_NS, geom.tagName.toLowerCase());
+      for (const attr of geomAttrs) {
+        const val = geom.getAttribute(attr);
+        if (val !== null) {
+          overlay.setAttribute(attr, val);
+        }
+      }
+      overlay.setAttribute(SIM_FLOW_OVERLAY_ATTR, targetId);
+      overlay.setAttribute('aria-hidden', 'true');
+      parent.insertBefore(overlay, geom.nextSibling);
+    }
+  }
+
   private cleanupSvgDom(svgRoot: SVGSVGElement): void {
+    const flowOverlays = svgRoot.querySelectorAll(`[${SIM_FLOW_OVERLAY_ATTR}]`);
+    for (const overlay of flowOverlays) {
+      overlay.parentNode?.removeChild(overlay);
+    }
+
     const styles = svgRoot.querySelectorAll(`[${SIMULATOR_STYLE_ATTR}]`);
     for (const styleNode of styles) {
       styleNode.parentNode?.removeChild(styleNode);

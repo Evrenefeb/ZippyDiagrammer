@@ -39,6 +39,7 @@ export function PlaybackDock({
   svgRoot,
   className = '',
 }: PlaybackDockProps) {
+  const diagramType = store((state) => state.diagramType);
   const playbackMode = store((state) => state.playbackMode);
   const setPlaybackMode = store((state) => state.setPlaybackMode);
   const animation = store((state) => state.animation);
@@ -87,10 +88,42 @@ export function PlaybackDock({
       return;
     }
 
-    const syncLiveSvgAttachment = () => {
-      const liveSvg = document.querySelector<SVGSVGElement>(
-        `.${CANVAS_SCOPE_CLASS} svg`,
+    let lastAttachedRoot: SVGSVGElement | null | undefined;
+    let rafId: number | null = null;
+
+    const resolveLiveRoot = (): {
+      readonly root: SVGSVGElement | null;
+      readonly isReactFlow: boolean;
+      readonly svgHost: HTMLElement | null;
+    } => {
+      const reactFlowRoot = document.querySelector<HTMLElement>(
+        `.${CANVAS_SCOPE_CLASS} .react-flow`,
       );
+      if (reactFlowRoot) {
+        return {
+          root:
+            (document.querySelector<HTMLElement>(
+              `.${CANVAS_SCOPE_CLASS}`,
+            ) as unknown as SVGSVGElement | null) ?? null,
+          isReactFlow: true,
+          svgHost: null,
+        };
+      }
+      const svgHost = document.querySelector<HTMLElement>(
+        `.${CANVAS_SCOPE_CLASS} [data-zd-svg-host="true"]`,
+      );
+      const svg = (svgHost ?? document).querySelector<SVGSVGElement>(
+        svgHost ? 'svg' : `.${CANVAS_SCOPE_CLASS} svg`,
+      );
+      return { root: svg, isReactFlow: false, svgHost };
+    };
+
+    const syncLiveSvgAttachment = () => {
+      const { root: liveSvg } = resolveLiveRoot();
+      if (liveSvg === lastAttachedRoot) {
+        return;
+      }
+      lastAttachedRoot = liveSvg;
       if (playbackMode === 'animation') {
         simulator.attach(null);
         animator.attach(liveSvg);
@@ -100,20 +133,41 @@ export function PlaybackDock({
       }
     };
 
+    const initial = resolveLiveRoot();
     syncLiveSvgAttachment();
 
-    const scopeContainer =
-      document.querySelector(`.${CANVAS_SCOPE_CLASS}`) ?? document.body;
+    // In Flowchart (React Flow) mode, `.zd-canvas-scope` is persistent — skip `subtree` observer completely!
+    if (initial.isReactFlow && initial.root) {
+      return;
+    }
 
-    const observer = new MutationObserver(() => {
-      syncLiveSvgAttachment();
-    });
-    observer.observe(scopeContainer, { childList: true, subtree: true });
+    const scheduleSync = () => {
+      if (rafId !== null) {
+        return;
+      }
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        syncLiveSvgAttachment();
+      });
+    };
+
+    const observer = new MutationObserver(scheduleSync);
+    if (initial.svgHost) {
+      // Narrow direct-child observer: fires ONLY when Mermaid replaces `<svg>`, zero subtree noise!
+      observer.observe(initial.svgHost, { childList: true, subtree: false });
+    } else {
+      const scopeContainer =
+        document.querySelector(`.${CANVAS_SCOPE_CLASS}`) ?? document.body;
+      observer.observe(scopeContainer, { childList: true, subtree: true });
+    }
 
     return () => {
       observer.disconnect();
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
     };
-  }, [animator, simulator, playbackMode, svgRoot]);
+  }, [animator, diagramType, simulator, playbackMode, svgRoot]);
 
   // Sync AnimationConfig with AnimatorEngine
   useEffect(() => {

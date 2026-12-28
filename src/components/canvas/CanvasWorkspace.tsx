@@ -9,7 +9,14 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react';
-import { Maximize2, Minus, Plus, RotateCcw } from 'lucide-react';
+import {
+  Hand,
+  Maximize2,
+  Minus,
+  MousePointer2,
+  Plus,
+  RotateCcw,
+} from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
 import {
   CANVAS_SCOPE_CLASS,
@@ -21,7 +28,9 @@ import {
   ContextualToolbar,
   type ElementAnchorRect,
 } from './ContextualToolbar';
+import { MultiSelectToolbar } from './MultiSelectToolbar';
 import {
+  DATA_ZD_HIT_FOR_ATTR,
   renderMermaidWithAnnotations,
   sanitizeSvgElement,
 } from './mermaidRenderer';
@@ -35,6 +44,29 @@ export interface CanvasWorkspaceProps {
 }
 
 const CODE_RENDER_DEBOUNCE_MS = 120;
+const MARQUEE_DRAG_THRESHOLD_PX = 4;
+const NO_MARQUEE_SELECTOR =
+  `[${DATA_ZD_ID_ATTR}], [${DATA_ZD_HIT_FOR_ATTR}], button, input, select, textarea, [role="toolbar"], [role="menu"], [data-zd-no-pan="true"]`;
+
+type CanvasToolMode = 'select' | 'pan';
+
+interface MarqueeRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  const tag = target.tagName.toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+    return true;
+  }
+  return target.isContentEditable || Boolean(target.closest('[contenteditable="true"]'));
+}
 
 const SCOPED_CANVAS_CSS = `
 .${CANVAS_SCOPE_CLASS} {
@@ -226,6 +258,22 @@ export function CanvasWorkspace({
   const [svgMarkup, setSvgMarkup] = useState<string | null>(null);
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [anchorRect, setAnchorRect] = useState<ElementAnchorRect | null>(null);
+  const [toolMode, setToolMode] = useState<CanvasToolMode>('select');
+  const [isSpacePressed, setIsSpacePressed] = useState(false);
+  const [multiSelectedIds, setMultiSelectedIds] = useState<readonly string[]>([]);
+  const [marqueeBox, setMarqueeBox] = useState<MarqueeRect | null>(null);
+
+  const didMarqueeRef = useRef(false);
+  const marqueeDragRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    moved: boolean;
+    shiftKey: boolean;
+    baseIds: readonly string[];
+  } | null>(null);
+
+  const effectivePanMode = toolMode === 'pan' || isSpacePressed;
 
   const {
     transform,
@@ -236,46 +284,124 @@ export function CanvasWorkspace({
     fitToView,
     consumeDidPan,
     handlers: panHandlers,
-  } = usePanZoom({ viewportRef });
+  } = usePanZoom({ viewportRef, allowLeftButtonPan: effectivePanMode });
 
   const scopedCustomCss = useMemo(() => scopeCustomCss(customCssText), [customCssText]);
 
-  const selectedElement: DiagramElement | null = useMemo(() => {
-    if (!selectedElementId || !parsedDiagram) {
-      return null;
+  const activeSelectedIds: readonly string[] = useMemo(() => {
+    if (multiSelectedIds.length > 0) {
+      return multiSelectedIds;
     }
-    return parsedDiagram.elements.find((el) => el.zdId === selectedElementId) ?? null;
-  }, [parsedDiagram, selectedElementId]);
+    return selectedElementId ? [selectedElementId] : [];
+  }, [multiSelectedIds, selectedElementId]);
+
+  const selectedElements: readonly DiagramElement[] = useMemo(() => {
+    if (activeSelectedIds.length === 0 || !parsedDiagram) {
+      return [];
+    }
+    const idSet = new Set(activeSelectedIds);
+    return parsedDiagram.elements.filter((el) => idSet.has(el.zdId));
+  }, [activeSelectedIds, parsedDiagram]);
+
+  const selectedElement: DiagramElement | null =
+    selectedElements.length === 1 ? (selectedElements[0] ?? null) : null;
+
+  const applySelectionIds = useCallback(
+    (ids: readonly string[]) => {
+      const unique = Array.from(new Set(ids));
+      if (unique.length === 0) {
+        setMultiSelectedIds([]);
+        setSelectedElementId(null);
+      } else if (unique.length === 1) {
+        setMultiSelectedIds([]);
+        setSelectedElementId(unique[0] ?? null);
+      } else {
+        setSelectedElementId(null);
+        setMultiSelectedIds(unique);
+      }
+    },
+    [setSelectedElementId],
+  );
+
+  const clearSelection = useCallback(() => {
+    applySelectionIds([]);
+  }, [applySelectionIds]);
+
+  // Keyboard shortcuts: hold Space for temporary Pan mode, Escape to clear selection.
+  useEffect(() => {
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (isEditableKeyboardTarget(event.target)) {
+        return;
+      }
+      if (event.code === 'Space' && !event.repeat) {
+        event.preventDefault();
+        setIsSpacePressed(true);
+      } else if (event.key === 'Escape') {
+        clearSelection();
+      }
+    };
+
+    const handleKeyUp = (event: globalThis.KeyboardEvent) => {
+      if (event.code === 'Space') {
+        setIsSpacePressed(false);
+      }
+    };
+
+    const handleWindowBlur = () => {
+      setIsSpacePressed(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleWindowBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleWindowBlur);
+    };
+  }, [clearSelection]);
 
   const measureSelectedAnchor = useCallback((): void => {
     const host = svgHostRef.current;
     const viewport = viewportRef.current;
-    if (!host || !viewport || !selectedElementId) {
+    if (!host || !viewport || activeSelectedIds.length === 0) {
       setAnchorRect(null);
       return;
     }
 
-    const escapedId = escapeAttributeValue(selectedElementId);
-    const targetEl = host.querySelector(`[${DATA_ZD_ID_ATTR}="${escapedId}"]`);
-    if (!targetEl) {
-      setAnchorRect(null);
-      return;
-    }
-
-    const targetRect = targetEl.getBoundingClientRect();
     const vpRect = viewport.getBoundingClientRect();
-    if (targetRect.width === 0 && targetRect.height === 0) {
+    let minLeft = Number.POSITIVE_INFINITY;
+    let minTop = Number.POSITIVE_INFINITY;
+    let maxRight = Number.NEGATIVE_INFINITY;
+    let maxBottom = Number.NEGATIVE_INFINITY;
+
+    for (const id of activeSelectedIds) {
+      const escapedId = escapeAttributeValue(id);
+      const matches = host.querySelectorAll(`[${DATA_ZD_ID_ATTR}="${escapedId}"]`);
+      for (const targetEl of Array.from(matches)) {
+        const targetRect = targetEl.getBoundingClientRect();
+        if (targetRect.width === 0 && targetRect.height === 0) {
+          continue;
+        }
+        minLeft = Math.min(minLeft, targetRect.left - vpRect.left);
+        minTop = Math.min(minTop, targetRect.top - vpRect.top);
+        maxRight = Math.max(maxRight, targetRect.right - vpRect.left);
+        maxBottom = Math.max(maxBottom, targetRect.bottom - vpRect.top);
+      }
+    }
+
+    if (!Number.isFinite(minLeft) || !Number.isFinite(minTop)) {
       setAnchorRect(null);
       return;
     }
 
     setAnchorRect({
-      left: targetRect.left - vpRect.left,
-      top: targetRect.top - vpRect.top,
-      width: targetRect.width,
-      height: targetRect.height,
+      left: minLeft,
+      top: minTop,
+      width: Math.max(0, maxRight - minLeft),
+      height: Math.max(0, maxBottom - minTop),
     });
-  }, [selectedElementId]);
+  }, [activeSelectedIds]);
 
   // Track viewport size for toolbar clamping and zoom-to-center.
   useLayoutEffect(() => {
@@ -415,39 +541,201 @@ export function CanvasWorkspace({
       el.removeAttribute('data-zd-selected');
     }
 
-    if (selectedElementId && syntaxError === null) {
-      const escapedId = escapeAttributeValue(selectedElementId);
-      const match = host.querySelector(`[${DATA_ZD_ID_ATTR}="${escapedId}"]`);
-      if (match) {
-        match.setAttribute('data-zd-selected', 'true');
+    if (activeSelectedIds.length > 0 && syntaxError === null) {
+      for (const id of activeSelectedIds) {
+        const escapedId = escapeAttributeValue(id);
+        const matches = host.querySelectorAll(`[${DATA_ZD_ID_ATTR}="${escapedId}"]`);
+        for (const match of Array.from(matches)) {
+          match.setAttribute('data-zd-selected', 'true');
+        }
       }
     }
 
     measureSelectedAnchor();
-  }, [measureSelectedAnchor, selectedElementId, syntaxError, transform, viewportSize]);
+  }, [activeSelectedIds, measureSelectedAnchor, syntaxError, transform, viewportSize]);
+
+  const collectIntersectingIds = useCallback(
+    (clientLeft: number, clientTop: number, clientRight: number, clientBottom: number): string[] => {
+      const host = svgHostRef.current;
+      if (!host) {
+        return [];
+      }
+      const matchedIds: string[] = [];
+      const seen = new Set<string>();
+      const candidates = host.querySelectorAll<SVGElement>(`[${DATA_ZD_ID_ATTR}]`);
+      for (const el of Array.from(candidates)) {
+        const zdId = el.getAttribute(DATA_ZD_ID_ATTR);
+        if (!zdId || seen.has(zdId)) {
+          continue;
+        }
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) {
+          continue;
+        }
+        const intersects =
+          rect.left <= clientRight &&
+          rect.right >= clientLeft &&
+          rect.top <= clientBottom &&
+          rect.bottom >= clientTop;
+        if (intersects) {
+          seen.add(zdId);
+          matchedIds.push(zdId);
+        }
+      }
+      return matchedIds;
+    },
+    [],
+  );
+
+  const handleViewportPointerDown = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      panHandlers.onPointerDown(event);
+
+      if (event.button !== 0 || effectivePanMode) {
+        return;
+      }
+
+      const target = event.target;
+      if (target instanceof Element && target.closest(NO_MARQUEE_SELECTOR)) {
+        return;
+      }
+
+      didMarqueeRef.current = false;
+      marqueeDragRef.current = {
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        moved: false,
+        shiftKey: event.shiftKey,
+        baseIds: event.shiftKey ? activeSelectedIds : [],
+      };
+
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Ignore pointer capture errors in synthetic test environments.
+      }
+    },
+    [activeSelectedIds, effectivePanMode, panHandlers],
+  );
+
+  const handleViewportPointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      panHandlers.onPointerMove(event);
+
+      const drag = marqueeDragRef.current;
+      const viewport = viewportRef.current;
+      if (!drag || drag.pointerId !== event.pointerId || !viewport) {
+        return;
+      }
+
+      const dx = event.clientX - drag.startClientX;
+      const dy = event.clientY - drag.startClientY;
+
+      if (!drag.moved && Math.hypot(dx, dy) >= MARQUEE_DRAG_THRESHOLD_PX) {
+        drag.moved = true;
+        didMarqueeRef.current = true;
+      }
+
+      if (!drag.moved) {
+        return;
+      }
+
+      const vpRect = viewport.getBoundingClientRect();
+      const clientLeft = Math.min(drag.startClientX, event.clientX);
+      const clientRight = Math.max(drag.startClientX, event.clientX);
+      const clientTop = Math.min(drag.startClientY, event.clientY);
+      const clientBottom = Math.max(drag.startClientY, event.clientY);
+
+      setMarqueeBox({
+        left: clientLeft - vpRect.left,
+        top: clientTop - vpRect.top,
+        width: clientRight - clientLeft,
+        height: clientBottom - clientTop,
+      });
+
+      const hitIds = collectIntersectingIds(
+        clientLeft,
+        clientTop,
+        clientRight,
+        clientBottom,
+      );
+      const combinedIds = drag.shiftKey
+        ? [...drag.baseIds, ...hitIds]
+        : hitIds;
+      applySelectionIds(combinedIds);
+    },
+    [applySelectionIds, collectIntersectingIds, panHandlers],
+  );
+
+  const endMarqueeDrag = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      panHandlers.onPointerUp(event);
+
+      const drag = marqueeDragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) {
+        return;
+      }
+      marqueeDragRef.current = null;
+      setMarqueeBox(null);
+
+      try {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        // Ignore release errors in synthetic environments.
+      }
+    },
+    [panHandlers],
+  );
 
   const handleCanvasClick = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
       if (consumeDidPan()) {
         return;
       }
+      if (didMarqueeRef.current) {
+        didMarqueeRef.current = false;
+        return;
+      }
 
       const host = svgHostRef.current;
       const target = event.target;
       if (host && target instanceof Element) {
-        const matched = target.closest(`[${DATA_ZD_ID_ATTR}]`);
-        if (matched && host.contains(matched)) {
-          const zdId = matched.getAttribute(DATA_ZD_ID_ATTR);
+        const hitMatched = target.closest(`[${DATA_ZD_HIT_FOR_ATTR}]`);
+        const directMatched = target.closest(`[${DATA_ZD_ID_ATTR}]`);
+        const matched =
+          hitMatched && host.contains(hitMatched)
+            ? hitMatched
+            : directMatched && host.contains(directMatched)
+              ? directMatched
+              : null;
+
+        if (matched) {
+          const zdId =
+            matched.getAttribute(DATA_ZD_HIT_FOR_ATTR) ??
+            matched.getAttribute(DATA_ZD_ID_ATTR);
           if (zdId) {
-            setSelectedElementId(zdId);
+            if (event.shiftKey) {
+              const exists = activeSelectedIds.includes(zdId);
+              const nextIds = exists
+                ? activeSelectedIds.filter((id) => id !== zdId)
+                : [...activeSelectedIds, zdId];
+              applySelectionIds(nextIds);
+            } else {
+              applySelectionIds([zdId]);
+            }
             return;
           }
         }
       }
 
-      setSelectedElementId(null);
+      if (!event.shiftKey) {
+        clearSelection();
+      }
     },
-    [consumeDidPan, setSelectedElementId],
+    [activeSelectedIds, applySelectionIds, clearSelection, consumeDidPan],
   );
 
   const handleFitToView = useCallback(() => {
@@ -455,10 +743,18 @@ export function CanvasWorkspace({
   }, [fitToView]);
 
   const zoomPercent = Math.round(transform.scale * 100);
+  const cursorClass = isPanning
+    ? 'cursor-grabbing'
+    : effectivePanMode
+      ? 'cursor-grab'
+      : marqueeBox
+        ? 'cursor-crosshair'
+        : 'cursor-default';
+
   const rootClassName = [
     CANVAS_SCOPE_CLASS,
     'relative h-full w-full overflow-hidden select-none',
-    isPanning ? 'cursor-grabbing' : 'cursor-grab',
+    cursorClass,
     className ?? '',
   ]
     .filter(Boolean)
@@ -471,10 +767,10 @@ export function CanvasWorkspace({
       className={rootClassName}
       style={style}
       onClick={handleCanvasClick}
-      onPointerDown={panHandlers.onPointerDown}
-      onPointerMove={panHandlers.onPointerMove}
-      onPointerUp={panHandlers.onPointerUp}
-      onPointerCancel={panHandlers.onPointerCancel}
+      onPointerDown={handleViewportPointerDown}
+      onPointerMove={handleViewportPointerMove}
+      onPointerUp={endMarqueeDrag}
+      onPointerCancel={endMarqueeDrag}
     >
       <style data-zd-canvas-theme="true">{SCOPED_CANVAS_CSS}</style>
       {scopedCustomCss && (
@@ -488,14 +784,29 @@ export function CanvasWorkspace({
           transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
           transformOrigin: '0 0',
         }}
-        className="pointer-events-auto inline-flex min-h-full min-w-full items-center justify-center p-12 will-change-transform"
+        className="pointer-events-auto inline-flex min-h-full min-w-full items-center justify-center p-12"
       >
         <div
           ref={svgHostRef}
+          data-zd-svg-host="true"
           className="inline-block"
           aria-label="Diyagram tuvali"
         />
       </div>
+
+      {marqueeBox && (
+        <div
+          data-testid="marquee-selection-box"
+          aria-hidden="true"
+          style={{
+            left: `${marqueeBox.left}px`,
+            top: `${marqueeBox.top}px`,
+            width: `${marqueeBox.width}px`,
+            height: `${marqueeBox.height}px`,
+          }}
+          className="pointer-events-none absolute z-20 rounded-sm border border-sky-400 bg-sky-400/15 shadow-sm"
+        />
+      )}
 
       {selectedElement && syntaxError === null && (
         <ContextualToolbar
@@ -507,13 +818,56 @@ export function CanvasWorkspace({
         />
       )}
 
+      {selectedElements.length >= 2 && syntaxError === null && (
+        <MultiSelectToolbar
+          elements={selectedElements}
+          anchorRect={anchorRect}
+          viewportSize={viewportSize}
+          onClearSelection={clearSelection}
+          store={activeStore}
+        />
+      )}
+
       <div
         data-zd-no-pan="true"
         onPointerDown={stopControlEvent}
         onClick={stopControlEvent}
-        aria-label="Yakınlaştırma kontrolleri"
+        aria-label="Tuval araçları ve yakınlaştırma kontrolleri"
         className="absolute right-4 bottom-4 z-20 flex items-center gap-0.5 rounded-xl border border-slate-200/90 bg-white/90 p-1 text-slate-700 shadow-md ring-1 ring-slate-900/5 backdrop-blur-md dark:border-slate-700/90 dark:bg-slate-900/90 dark:text-slate-200"
       >
+        <button
+          type="button"
+          data-testid="canvas-tool-select-btn"
+          aria-pressed={!effectivePanMode}
+          aria-label="Seçim Aracı"
+          title="Seçim Aracı (Sürükleyerek seç)"
+          onClick={() => setToolMode('select')}
+          className={`rounded-lg p-1.5 transition-colors ${
+            !effectivePanMode
+              ? 'bg-sky-500/20 text-sky-600 dark:text-sky-300'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <MousePointer2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          data-testid="canvas-tool-pan-btn"
+          aria-pressed={effectivePanMode}
+          aria-label="Kaydırma Aracı"
+          title="Tuvali Kaydır (veya Space / Orta Tık)"
+          onClick={() => setToolMode('pan')}
+          className={`rounded-lg p-1.5 transition-colors ${
+            effectivePanMode
+              ? 'bg-sky-500/20 text-sky-600 dark:text-sky-300'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <Hand className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <div className="mx-0.5 h-4 w-px bg-slate-200 dark:bg-slate-700" />
         <button
           type="button"
           onClick={zoomOut}

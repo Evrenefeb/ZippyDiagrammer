@@ -75,6 +75,12 @@ export function SimulationPanel({
     }
   };
 
+  const handleDeleteAllSteps = () => {
+    for (const step of [...simulationSteps]) {
+      removeSimulationStep(step.id, 'system');
+    }
+  };
+
   const handleMoveStep = (index: number, direction: -1 | 1) => {
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= simulationSteps.length) {
@@ -142,10 +148,10 @@ export function SimulationPanel({
     setDragOverStepId(null);
   };
 
-  const handleCaptionChange = (step: SimulationStep, rawValue: string) => {
+  const handleCaptionCommit = (step: SimulationStep, trimmedValue: string) => {
     updateSimulationStep(
       step.id,
-      { caption: rawValue.length > 0 ? rawValue : undefined },
+      { caption: trimmedValue.length > 0 ? trimmedValue : undefined },
       'system',
     );
   };
@@ -181,37 +187,52 @@ export function SimulationPanel({
 
         <button
           type="button"
-          data-testid="add-simulation-step-btn"
-          onClick={handleAddStep}
-          className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          data-testid="delete-all-simulation-steps-btn"
+          disabled={simulationSteps.length === 0}
+          onClick={handleDeleteAllSteps}
+          title="Tüm simülasyon adımlarını sil"
+          className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-950/40 px-2.5 py-1 text-xs font-medium text-rose-300 transition hover:border-rose-500/60 hover:bg-rose-950/80 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-35"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Adım Ekle</span>
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Tümünü Sil</span>
         </button>
       </header>
 
       {simulationSteps.length === 0 ? (
-        <div
-          data-testid="simulation-empty-state"
-          className="flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 px-4 py-8 text-center"
-        >
-          <Sparkles className="h-6 w-6 text-slate-500" aria-hidden="true" />
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-slate-300">
-              Henüz simülasyon adımı eklenmedi
-            </p>
-            <p className="text-[11px] leading-relaxed text-slate-500">
-              Tuvalde bir düğüm/ok seçip <strong className="text-slate-400">Simülasyona Ekle</strong>{' '}
-              diyebilir veya yukarıdan <strong className="text-slate-400">+ Adım Ekle</strong>{' '}
-              butonunu kullanabilirsiniz.
-            </p>
+        <div className="flex flex-col gap-3">
+          <div
+            data-testid="simulation-empty-state"
+            className="flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 px-4 py-8 text-center"
+          >
+            <Sparkles className="h-6 w-6 text-slate-500" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-slate-300">
+                Henüz simülasyon adımı eklenmedi
+              </p>
+              <p className="text-[11px] leading-relaxed text-slate-500">
+                Tuvalde bir düğüm/ok seçip <strong className="text-slate-400">Simülasyona Ekle</strong>{' '}
+                diyebilir veya aşağıdaki <strong className="text-slate-400">+</strong>{' '}
+                butonuyla adım ekleyebilirsiniz.
+              </p>
+            </div>
           </div>
+
+          <button
+            type="button"
+            data-testid="add-simulation-step-btn"
+            aria-label="Yeni simülasyon adımı ekle"
+            onClick={handleAddStep}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-700/80 bg-slate-900/30 py-3.5 text-slate-400 transition hover:border-indigo-500/70 hover:bg-indigo-950/30 hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          >
+            <Plus className="h-5 w-5" aria-hidden="true" />
+          </button>
         </div>
       ) : (
-        <ol
-          data-testid="simulation-step-list"
-          className="flex flex-col gap-2.5"
-        >
+        <div className="flex flex-col gap-2.5">
+          <ol
+            data-testid="simulation-step-list"
+            className="flex flex-col gap-2.5"
+          >
           {simulationSteps.map((step, index) => {
             const isDragging = draggedStepId === step.id;
             const isDragOver =
@@ -381,24 +402,70 @@ export function SimulationPanel({
                     <span className="text-[11px] font-medium text-slate-400">
                       Açıklama (Opsiyonel Caption)
                     </span>
-                    <input
-                      type="text"
-                      maxLength={500}
-                      aria-label={`Adım ${index + 1} açıklaması`}
-                      placeholder="Boş bırakılırsa oynatıcıda yer kaplamaz..."
+                    <CaptionInput
                       value={step.caption ?? ''}
-                      onChange={(e) =>
-                        handleCaptionChange(step, e.target.value)
+                      ariaLabel={`Adım ${index + 1} açıklaması`}
+                      onCommit={(nextValue) =>
+                        handleCaptionCommit(step, nextValue)
                       }
-                      className="w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
                     />
                   </label>
                 </div>
               </li>
             );
           })}
-        </ol>
+          </ol>
+
+          <button
+            type="button"
+            data-testid="add-simulation-step-btn"
+            aria-label="Yeni simülasyon adımı ekle"
+            title="Yeni simülasyon adımı ekle"
+            onClick={handleAddStep}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-700/80 bg-slate-900/30 py-3.5 text-slate-400 transition hover:border-indigo-500/70 hover:bg-indigo-950/30 hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          >
+            <Plus className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
       )}
     </section>
+  );
+}
+
+function CaptionInput({
+  value,
+  ariaLabel,
+  onCommit,
+}: {
+  readonly value: string;
+  readonly ariaLabel: string;
+  readonly onCommit: (nextValue: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [isFocused, setIsFocused] = useState(false);
+
+  const displayValue = isFocused ? draft : value;
+
+  return (
+    <input
+      type="text"
+      maxLength={500}
+      aria-label={ariaLabel}
+      placeholder="Boş bırakılırsa oynatıcıda yer kaplamaz..."
+      value={displayValue}
+      onFocus={() => {
+        setDraft(value);
+        setIsFocused(true);
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        setIsFocused(false);
+        const trimmed = draft.trim();
+        if (trimmed !== value) {
+          onCommit(trimmed);
+        }
+      }}
+      className="w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+    />
   );
 }

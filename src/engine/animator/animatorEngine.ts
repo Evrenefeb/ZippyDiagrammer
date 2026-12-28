@@ -26,6 +26,11 @@ export const ANIMATOR_STYLE_ATTR = 'data-zd-animator-style' as const;
 export const ANIM_ACTIVE_ATTR = 'data-zd-anim' as const;
 
 /**
+ * Attribute marking cloned stroke overlay elements used to render flowing balls (`flow`).
+ */
+export const ANIM_FLOW_OVERLAY_ATTR = 'data-zd-flow-overlay' as const;
+
+/**
  * Base CSS class added to animated SVG targets while `AnimatorEngine` is running.
  */
 export const ANIM_BASE_CLASS = 'zd-anim-active' as const;
@@ -57,7 +62,7 @@ export interface GenerateCssOptions {
 
 const KEYFRAMES_BY_EFFECT: Readonly<Record<AnimationEffect, string>> = {
   flow: `@keyframes zd-anim-flow {
-  0% { stroke-dashoffset: 32; }
+  0% { stroke-dashoffset: 20; }
   100% { stroke-dashoffset: 0; }
 }`,
   dash: `@keyframes zd-anim-dash {
@@ -65,8 +70,14 @@ const KEYFRAMES_BY_EFFECT: Readonly<Record<AnimationEffect, string>> = {
   100% { stroke-dashoffset: 0; }
 }`,
   pulse: `@keyframes zd-anim-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 2px var(--zd-rule-color, var(--zd-accent, #22d3ee)));
+  }
+  50% {
+    opacity: 0.72;
+    filter: drop-shadow(0 0 12px var(--zd-rule-color, var(--zd-accent, #22d3ee)));
+  }
 }`,
   glow: `@keyframes zd-anim-glow {
   0%, 100% {
@@ -84,11 +95,10 @@ const KEYFRAMES_BY_EFFECT: Readonly<Record<AnimationEffect, string>> = {
   highlight: `@keyframes zd-anim-highlight {
   0%, 100% {
     filter: drop-shadow(0 0 0px transparent);
-    transform: scale(1);
   }
   50% {
-    filter: drop-shadow(0 0 10px var(--zd-rule-color, var(--zd-highlight, #f59e0b)));
-    transform: scale(1.035);
+    filter: drop-shadow(0 0 12px var(--zd-rule-color, var(--zd-highlight, #f59e0b)))
+      drop-shadow(0 0 4px var(--zd-rule-color, var(--zd-highlight, #f59e0b)));
   }
 }`,
 };
@@ -243,45 +253,91 @@ export function buildCssAnimations(
     }
 
     if (strokeRules.length > 0) {
-      const animations: string[] = [];
-      let resolvedStrokeColor: string | null = null;
-      let dashArray = '10 6';
+      const flowRules = strokeRules.filter((r) => r.effect === 'flow');
+      const dashRules = strokeRules.filter((r) => r.effect === 'dash');
 
-      for (const rule of strokeRules) {
-        const durationMs = computeScaledMs(rule.durationMs, speed, 50);
-        const delayMs = computeScaledMs(rule.delayMs, speed, 0);
-        const iteration =
-          oneShot && rule.iterationCount === 'infinite'
-            ? '1'
-            : String(rule.iterationCount);
+      if (flowRules.length > 0) {
+        const animations: string[] = [];
+        let resolvedColor: string | null = null;
 
-        animations.push(
-          `zd-anim-${rule.effect} ${durationMs}ms linear ${delayMs}ms ${iteration}`,
+        for (const rule of flowRules) {
+          const durationMs = computeScaledMs(rule.durationMs, speed, 50);
+          const delayMs = computeScaledMs(rule.delayMs, speed, 0);
+          const iteration =
+            oneShot && rule.iterationCount === 'infinite'
+              ? '1'
+              : String(rule.iterationCount);
+
+          animations.push(
+            `zd-anim-flow ${durationMs}ms linear ${delayMs}ms ${iteration}`,
+          );
+
+          const safeColor = sanitizeRuleColor(rule.color);
+          if (safeColor) {
+            resolvedColor = safeColor;
+          }
+        }
+
+        const ballColor = resolvedColor ?? 'var(--zd-accent, #2563eb)';
+        const overlaySelector = scopePrefix
+          ? `${scopePrefix} [${ANIM_FLOW_OVERLAY_ATTR}="${escapedId}"]`
+          : `[${ANIM_FLOW_OVERLAY_ATTR}="${escapedId}"]`;
+
+        const overlayDeclarations: string[] = [
+          '  fill: none !important;',
+          `  stroke: ${ballColor} !important;`,
+          '  stroke-width: 7px !important;',
+          '  stroke-linecap: round !important;',
+          '  stroke-dasharray: 0.1 19.9 !important;',
+          '  marker-start: none !important;',
+          '  marker-end: none !important;',
+          '  pointer-events: none;',
+          `  filter: drop-shadow(0 0 3px ${ballColor});`,
+          `  animation: ${animations.join(', ')};`,
+        ];
+
+        ruleBlocks.push(
+          `${baseSelector} {\n  opacity: 1;\n}\n\n${overlaySelector} {\n${overlayDeclarations.join('\n')}\n}`,
         );
-
-        if (rule.effect === 'dash') {
-          dashArray = '6 6';
-        }
-        const safeColor = sanitizeRuleColor(rule.color);
-        if (safeColor) {
-          resolvedStrokeColor = safeColor;
-        }
       }
 
-      const strokeSelectors = [
-        baseSelector,
-        `${baseSelector} path`,
-        `${baseSelector} line`,
-        `${baseSelector} polyline`,
-      ].join(',\n');
+      if (dashRules.length > 0) {
+        const animations: string[] = [];
+        let resolvedStrokeColor: string | null = null;
 
-      const declarations: string[] = [`  stroke-dasharray: ${dashArray};`];
-      if (resolvedStrokeColor) {
-        declarations.push(`  stroke: ${resolvedStrokeColor} !important;`);
+        for (const rule of dashRules) {
+          const durationMs = computeScaledMs(rule.durationMs, speed, 50);
+          const delayMs = computeScaledMs(rule.delayMs, speed, 0);
+          const iteration =
+            oneShot && rule.iterationCount === 'infinite'
+              ? '1'
+              : String(rule.iterationCount);
+
+          animations.push(
+            `zd-anim-dash ${durationMs}ms linear ${delayMs}ms ${iteration}`,
+          );
+
+          const safeColor = sanitizeRuleColor(rule.color);
+          if (safeColor) {
+            resolvedStrokeColor = safeColor;
+          }
+        }
+
+        const strokeSelectors = [
+          baseSelector,
+          `${baseSelector} path`,
+          `${baseSelector} line`,
+          `${baseSelector} polyline`,
+        ].join(',\n');
+
+        const declarations: string[] = ['  stroke-dasharray: 6 6;'];
+        if (resolvedStrokeColor) {
+          declarations.push(`  stroke: ${resolvedStrokeColor} !important;`);
+        }
+        declarations.push(`  animation: ${animations.join(', ')};`);
+
+        ruleBlocks.push(`${strokeSelectors} {\n${declarations.join('\n')}\n}`);
       }
-      declarations.push(`  animation: ${animations.join(', ')};`);
-
-      ruleBlocks.push(`${strokeSelectors} {\n${declarations.join('\n')}\n}`);
     }
   }
 
@@ -317,7 +373,11 @@ export class ZippyAnimatorEngine implements AnimatorEngine {
   private readonly listeners = new Set<(state: AnimatorState) => void>();
 
   public attach(svgRoot: SVGSVGElement | null): void {
-    if (this.svgRoot && this.svgRoot !== svgRoot) {
+    if (this.svgRoot === svgRoot) {
+      return;
+    }
+
+    if (this.svgRoot) {
       this.cleanupSvgDom(this.svgRoot);
     }
 
@@ -482,7 +542,10 @@ export class ZippyAnimatorEngine implements AnimatorEngine {
     }
 
     const doc = svgRoot.ownerDocument;
-    const styleEl = doc.createElementNS(SVG_NS, 'style');
+    const isSvgContainer = svgRoot.tagName.toLowerCase() === 'svg';
+    const styleEl = isSvgContainer
+      ? doc.createElementNS(SVG_NS, 'style')
+      : doc.createElement('style');
     styleEl.setAttribute(ANIMATOR_STYLE_ATTR, 'true');
     styleEl.textContent = generated.combinedCss;
     svgRoot.insertBefore(styleEl, svgRoot.firstChild);
@@ -498,6 +561,9 @@ export class ZippyAnimatorEngine implements AnimatorEngine {
         }
         set.add(rule.effect);
 
+        if (rule.effect === 'flow') {
+          this.injectFlowBallOverlays(doc, target, rule.targetId.trim());
+        }
         if (STROKE_EFFECTS.has(rule.effect)) {
           const strokeChildren = target.querySelectorAll<SVGElement>(
             'path, line, polyline',
@@ -570,7 +636,72 @@ export class ZippyAnimatorEngine implements AnimatorEngine {
     return maxTotalMs > 0 ? maxTotalMs : null;
   }
 
+  private injectFlowBallOverlays(
+    doc: Document,
+    target: SVGElement,
+    targetId: string,
+  ): void {
+    const tag = target.tagName.toLowerCase();
+    const isGeometry =
+      tag === 'path' ||
+      tag === 'line' ||
+      tag === 'polyline' ||
+      tag === 'rect' ||
+      tag === 'polygon' ||
+      tag === 'circle' ||
+      tag === 'ellipse';
+
+    const geometries: SVGElement[] = isGeometry
+      ? [target]
+      : Array.from(
+          target.querySelectorAll<SVGElement>(
+            'path, line, polyline, rect, polygon, circle, ellipse',
+          ),
+        ).filter((el) => !el.hasAttribute('data-zd-hit-target'));
+
+    const geomAttrs = [
+      'd',
+      'x1',
+      'y1',
+      'x2',
+      'y2',
+      'points',
+      'x',
+      'y',
+      'width',
+      'height',
+      'rx',
+      'ry',
+      'cx',
+      'cy',
+      'r',
+      'transform',
+    ];
+
+    for (const geom of geometries) {
+      const parent = geom.parentNode;
+      if (!parent) {
+        continue;
+      }
+      const overlay = doc.createElementNS(SVG_NS, geom.tagName.toLowerCase());
+      for (const attr of geomAttrs) {
+        const val = geom.getAttribute(attr);
+        if (val !== null) {
+          overlay.setAttribute(attr, val);
+        }
+      }
+      overlay.setAttribute(ANIM_FLOW_OVERLAY_ATTR, targetId);
+      overlay.setAttribute('aria-hidden', 'true');
+      parent.insertBefore(overlay, geom.nextSibling);
+    }
+  }
+
   private cleanupSvgDom(svgRoot: SVGSVGElement): void {
+    const flowOverlays = svgRoot.querySelectorAll(`[${ANIM_FLOW_OVERLAY_ATTR}]`);
+    for (const overlay of flowOverlays) {
+      overlay.parentNode?.removeChild(overlay);
+    }
+
     const injectedStyles = svgRoot.querySelectorAll(`[${ANIMATOR_STYLE_ATTR}]`);
     for (const styleNode of injectedStyles) {
       styleNode.parentNode?.removeChild(styleNode);
