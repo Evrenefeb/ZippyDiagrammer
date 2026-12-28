@@ -1,13 +1,23 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DATA_ZD_ID_ATTR, type AnimatorState } from '@/core/contracts';
-import type { AnimationConfig } from '@/core/schema';
+import {
+  DATA_ZD_ID_ATTR,
+  type AnimatorState,
+  type SimulatorState,
+} from '@/core/contracts';
+import type { AnimationConfig, SimulationStep } from '@/core/schema';
 import {
   ANIMATOR_STYLE_ATTR,
   ANIM_ACTIVE_ATTR,
   ANIM_BASE_CLASS,
   createAnimatorEngine,
 } from '@/engine/animator';
+import {
+  SIMULATOR_STYLE_ATTR,
+  SIM_ACTIVE_ATTR,
+  SIM_ACTIVE_CLASS,
+  createSimulatorEngine,
+} from '@/engine/simulator';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -276,5 +286,195 @@ describe('M3.1 — ZippyAnimatorEngine (Auto-Run & Manual SVG DOM Animator)', ()
     expect(css.combinedCss).not.toContain('zd-anim-fade');
     expect(css.combinedCss).not.toContain('<script>');
     expect(css.combinedCss).not.toContain('</style>');
+  });
+});
+
+describe('M3.2 — ZippySimulatorEngine (Step-by-Step Simulation & Captions)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const sampleSteps: readonly SimulationStep[] = [
+    {
+      id: 's-2',
+      order: 1,
+      targetId: 'flowchart:edge:A->B:0',
+      effect: 'flow',
+      durationMs: 400,
+      caption: '   ', // blank/whitespace -> should normalize to null
+    },
+    {
+      id: 's-1',
+      order: 0,
+      targetId: 'flowchart:node:A',
+      effect: 'highlight',
+      durationMs: 300,
+      caption: '  Kullanıcı isteği başlatır  ',
+    },
+    {
+      id: 's-3',
+      order: 2,
+      targetId: 'flowchart:node:B',
+      effect: 'pulse',
+      durationMs: 500,
+    },
+  ];
+
+  it('sorts steps by order, highlights deterministic data-zd-id targets, and normalizes optional captions (R-01)', () => {
+    const sim = createSimulatorEngine();
+    const svg = buildMockSvg(731);
+
+    sim.attach(svg);
+    sim.setSteps(sampleSteps);
+
+    expect(sim.getState()).toEqual({
+      status: 'idle',
+      currentStepIndex: -1,
+      totalSteps: 3,
+      currentStep: null,
+      activeCaption: null,
+    });
+
+    // Advance to first step (order 0 -> s-1)
+    sim.next();
+    expect(sim.getState().status).toBe('paused');
+    expect(sim.getState().currentStepIndex).toBe(0);
+    expect(sim.getState().currentStep?.id).toBe('s-1');
+    expect(sim.getState().activeCaption).toBe('Kullanıcı isteği başlatır');
+
+    const nodeA = svg.querySelector('[data-zd-id="flowchart:node:A"]');
+    const nodeB = svg.querySelector('[data-zd-id="flowchart:node:B"]');
+    expect(nodeA?.getAttribute(SIM_ACTIVE_ATTR)).toBe('true');
+    expect(nodeA?.classList.contains(SIM_ACTIVE_CLASS)).toBe(true);
+    expect(nodeB?.getAttribute(SIM_ACTIVE_ATTR)).toBeNull();
+    expect(svg.querySelector(`[${SIMULATOR_STYLE_ATTR}="true"]`)).not.toBeNull();
+
+    // Advance to second step (order 1 -> s-2, whitespace caption -> null)
+    sim.next();
+    expect(sim.getState().currentStepIndex).toBe(1);
+    expect(sim.getState().currentStep?.id).toBe('s-2');
+    expect(sim.getState().activeCaption).toBeNull();
+    expect(nodeA?.getAttribute(SIM_ACTIVE_ATTR)).toBeNull();
+    const edge = svg.querySelector('[data-zd-id="flowchart:edge:A->B:0"]');
+    expect(edge?.getAttribute(SIM_ACTIVE_ATTR)).toBe('true');
+
+    // Advance to third step (order 2 -> s-3, omitted caption -> null)
+    sim.next();
+    expect(sim.getState().currentStepIndex).toBe(2);
+    expect(sim.getState().activeCaption).toBeNull();
+    expect(nodeB?.getAttribute(SIM_ACTIVE_ATTR)).toBe('true');
+  });
+
+  it('prevents boundary overflow on prev(), next(), and goToStep(index)', () => {
+    const sim = createSimulatorEngine();
+    const svg = buildMockSvg(88);
+    sim.attach(svg);
+    sim.setSteps(sampleSteps);
+
+    // prev() while idle (-1) stays idle at -1
+    sim.prev();
+    expect(sim.getState().currentStepIndex).toBe(-1);
+    expect(sim.getState().status).toBe('idle');
+
+    // goToStep(-50) clamps to 0
+    sim.goToStep(-50);
+    expect(sim.getState().currentStepIndex).toBe(0);
+
+    // prev() at step 0 clamps to 0 (no underflow)
+    sim.prev();
+    expect(sim.getState().currentStepIndex).toBe(0);
+
+    // goToStep(999) clamps to last step (index 2)
+    sim.goToStep(999);
+    expect(sim.getState().currentStepIndex).toBe(2);
+
+    // next() at last step clamps to last step (index 2, no overflow)
+    sim.next();
+    expect(sim.getState().currentStepIndex).toBe(2);
+  });
+
+  it('supports play(), pause(), resume, completion, replay, and full DOM cleanup on reset()', () => {
+    const sim = createSimulatorEngine();
+    const svg = buildMockSvg(512);
+    const states: SimulatorState[] = [];
+    sim.subscribe((state) => states.push(state));
+
+    sim.attach(svg);
+    sim.setSteps(sampleSteps);
+
+    // Start playback -> immediately on step 0 (300ms)
+    sim.play();
+    expect(sim.getState().status).toBe('playing');
+    expect(sim.getState().currentStepIndex).toBe(0);
+
+    // Advance 300ms -> moves to step 1 (400ms)
+    vi.advanceTimersByTime(300);
+    expect(sim.getState().currentStepIndex).toBe(1);
+    expect(sim.getState().status).toBe('playing');
+
+    // Pause mid-flight -> stops timer while keeping step 1 highlighted
+    sim.pause();
+    expect(sim.getState().status).toBe('paused');
+    vi.advanceTimersByTime(2000);
+    expect(sim.getState().currentStepIndex).toBe(1);
+
+    // Resume play() from step 1 -> after 400ms moves to step 2 (500ms)
+    sim.play();
+    expect(sim.getState().status).toBe('playing');
+    vi.advanceTimersByTime(400);
+    expect(sim.getState().currentStepIndex).toBe(2);
+
+    // After final step duration (500ms) -> transitions to 'completed' at index 2
+    vi.advanceTimersByTime(500);
+    expect(sim.getState().status).toBe('completed');
+    expect(sim.getState().currentStepIndex).toBe(2);
+
+    // Calling play() when completed restarts cleanly from step 0
+    sim.play();
+    expect(sim.getState().status).toBe('playing');
+    expect(sim.getState().currentStepIndex).toBe(0);
+
+    // reset() restores idle state (-1) and removes all injected simulator styles/attributes/classes
+    sim.reset();
+    expect(sim.getState()).toEqual({
+      status: 'idle',
+      currentStepIndex: -1,
+      totalSteps: 3,
+      currentStep: null,
+      activeCaption: null,
+    });
+    expect(svg.querySelector(`[${SIMULATOR_STYLE_ATTR}]`)).toBeNull();
+    expect(svg.querySelectorAll(`[${SIM_ACTIVE_ATTR}]`).length).toBe(0);
+    expect(svg.querySelectorAll(`.${SIM_ACTIVE_CLASS}`).length).toBe(0);
+    expect(states.at(-1)?.status).toBe('idle');
+  });
+
+  it('re-applies active step highlight deterministically across SVG re-renders with new Mermaid IDs', () => {
+    const sim = createSimulatorEngine();
+    const firstSvg = buildMockSvg(10);
+    sim.attach(firstSvg);
+    sim.setSteps(sampleSteps);
+    sim.goToStep(0);
+
+    expect(
+      firstSvg
+        .querySelector('[data-zd-id="flowchart:node:A"]')
+        ?.getAttribute(SIM_ACTIVE_ATTR),
+    ).toBe('true');
+
+    const secondSvg = buildMockSvg(9999);
+    sim.attach(secondSvg);
+
+    expect(firstSvg.querySelector(`[${SIMULATOR_STYLE_ATTR}]`)).toBeNull();
+    expect(firstSvg.querySelectorAll(`[${SIM_ACTIVE_ATTR}]`).length).toBe(0);
+    expect(
+      secondSvg
+        .querySelector('[data-zd-id="flowchart:node:A"]')
+        ?.getAttribute(SIM_ACTIVE_ATTR),
+    ).toBe('true');
   });
 });
