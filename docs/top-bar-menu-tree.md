@@ -10,14 +10,14 @@ Zippy Diagrammer
     │   │
     │   ├── Dosya
     │   │   ├── Yeni Diyagram ▸
-    │   │   │   ├── Flowchart                     (Ctrl+Alt+F)
-    │   │   │   └── Sequence                      (Ctrl+Alt+S)
+    │   │   │   ├── Flowchart                     (Alt+Shift+F)
+    │   │   │   └── Sequence                      (Alt+Shift+S)
     │   │   ├── Kayıtlı Diyagramlar ▸             (Liste + Aktif İşareti + Sil)
     │   │   ├── Kaydet                            (Ctrl+S)
     │   │   ├── Yeniden Adlandır                  (F2)
     │   │   ├── ──────────────────────
     │   │   ├── İçe Aktar ▸
-    │   │   │   ├── AI JSON / Markdown İçe Aktar  (Ctrl+Shift+I)
+    │   │   │   ├── AI JSON / Markdown İçe Aktar  (Alt+Shift+I)
     │   │   │   └── Tema Dosyası (.theme.json)
     │   │   ├── Dışa Aktar ▸
     │   │   │   ├── AI JSON (.json)
@@ -32,7 +32,7 @@ Zippy Diagrammer
     │   │   ├── Geri Al                           (Ctrl+Z)
     │   │   ├── Yinele                            (Ctrl+Y / Ctrl+Shift+Z)
     │   │   ├── ──────────────────────
-    │   │   ├── Mermaid Kodunu Kopyala            (Ctrl+Shift+C)
+    │   │   ├── Mermaid Kodunu Kopyala            (Alt+Shift+C)
     │   │   ├── Seçili Öğeyi Sil                  (Delete)
     │   │   ├── ──────────────────────
     │   │   ├── Otomatik Yerleşim (Auto-Layout)   (Flowchart için Dagre sıfırlama)
@@ -98,3 +98,9 @@ Zippy Diagrammer
         ├── AI İçe Aktar (hızlı buton)
         └── Dışa Aktar ▾ (.json / .md / .svg / Prompt Kopyala)
 ```
+
+## Kısayol Güvenlik Kuralları
+- **DevTools & `AltGr` çakışmaları önlendi:** `Ctrl+Shift+I` → `Alt+Shift+I`, `Ctrl+Shift+C` → `Alt+Shift+C`, `Ctrl+Alt+F/S` → `Alt+Shift+F/S`.
+- **Zoom & Kayıt:** `Ctrl+=` / `Ctrl+-` / `Ctrl+0`, `Ctrl+S` ve `Ctrl+B` `preventDefault()` ile uygulama içi tuval/aksiyonlara yönlendirilir.
+- **Odak koruması:** `Space`, `←`, `→`, `Delete` ve `F2` yalnızca `input`, `textarea`, `select`, `contenteditable` ve `.cm-editor` (CodeMirror) **odak dışı** olduğunda çalışır.
+- **Tam Ekran:** `F11` ile savaşmak yerine `Görünüm > Tam Ekran` Fullscreen API (`requestFullscreen`) kullanır.
