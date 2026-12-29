@@ -1,13 +1,19 @@
 import { injectMetadata, stripMetadataComments } from '@/core/adapters';
-import type {
-  DiagramExportService,
-  MarkdownExportOptions,
-} from '@/core/contracts';
+import type { MarkdownExportOptions } from '@/core/contracts';
 import {
   DiagramDocumentSchema,
   type DiagramDocument,
   type ZippyMetadata,
 } from '@/core/schema';
+import { buildExecutionNarrativeMarkdown } from './narrativeBuilder';
+
+export interface ExtendedMarkdownExportOptions extends MarkdownExportOptions {
+  /**
+   * Appends human- and AI-readable Markdown sections describing step-by-step
+   * simulation execution and continuous animation rules. Defaults to `true`.
+   */
+  readonly includeExecutionNarrative?: boolean;
+}
 
 function sanitizeHeadingTitle(rawTitle: string): string {
   const singleLine = rawTitle.replace(/[\r\n]+/g, ' ').trim();
@@ -34,13 +40,17 @@ function buildDocumentMetadata(document: DiagramDocument): ZippyMetadata {
  * containing a fenced ```mermaid``` block with optional `# Title` heading and `%% @zd-meta`
  * lossless animation/simulation/theme metadata (`M4.1`).
  */
-export const exportDiagramToMarkdown: DiagramExportService['exportMarkdown'] = (
+export const exportDiagramToMarkdown: (
   document: DiagramDocument,
-  options?: MarkdownExportOptions,
+  options?: ExtendedMarkdownExportOptions,
+) => string = (
+  document: DiagramDocument,
+  options?: ExtendedMarkdownExportOptions,
 ): string => {
   const validatedDoc = DiagramDocumentSchema.parse(document);
   const includeTitleHeading = options?.includeTitleHeading ?? true;
   const includeMetadataComments = options?.includeMetadataComments ?? true;
+  const includeExecutionNarrative = options?.includeExecutionNarrative ?? true;
 
   const cleanMermaid = stripMetadataComments(validatedDoc.mermaidSource).trim();
   const mermaidPayload = includeMetadataComments
@@ -54,6 +64,13 @@ export const exportDiagramToMarkdown: DiagramExportService['exportMarkdown'] = (
   }
 
   sections.push('```mermaid', mermaidPayload, '```', '');
+
+  if (includeExecutionNarrative) {
+    const narrative = buildExecutionNarrativeMarkdown(validatedDoc, '##');
+    if (narrative) {
+      sections.push(narrative, '');
+    }
+  }
 
   return sections.join('\n');
 };

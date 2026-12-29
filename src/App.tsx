@@ -1,16 +1,30 @@
 import { useCallback, useEffect, useMemo, type CSSProperties } from 'react';
 import { configureDiagramStore, useDiagramStore } from '@/app/store';
+import { renderMermaidWithAnnotations } from '@/components/canvas/mermaidRenderer';
 import { PlaybackDock } from '@/components/controls/PlaybackDock';
 import { SyntaxErrorBanner } from '@/components/controls/SyntaxErrorBanner';
 import { FlowchartWorkspace } from '@/components/flowchart';
-import { AppShell } from '@/components/layout';
+import { AppShell, type ExportFormat } from '@/components/layout';
+import { ImportAIModal } from '@/components/modals/ImportAIModal';
 import { SequenceWorkspace } from '@/components/sequence';
 import { CodeEditorPanel } from '@/components/sidebar/CodeEditorPanel';
 import { SimulationPanel } from '@/components/sidebar/SimulationPanel';
 import { ThemeEditorPanel } from '@/components/sidebar/ThemeEditorPanel';
 import { defaultAdapterRegistry } from '@/core/adapters';
+import { CANVAS_SCOPE_CLASS } from '@/core/contracts';
+import {
+  copyLlmPromptTemplate,
+  exportDiagramToJson,
+} from '@/core/export/jsonExporter';
+import { exportDiagramToMarkdown } from '@/core/export/mdExporter';
+import { exportDiagramToSvg } from '@/core/export/svgExporter';
 import type { DiagramType } from '@/core/schema';
-import { LocalStorageAdapter } from '@/core/storage';
+import {
+  BrowserFileTransferService,
+  LocalStorageAdapter,
+  MIME_TYPE_JSON,
+  sanitizeFilename,
+} from '@/core/storage';
 import {
   resolveThemeDefinition,
   scopeCustomCss,
@@ -85,27 +99,116 @@ export function App() {
     [setDiagramType, setMermaidSource, setSelectedElementId],
   );
 
-  return (
-    <AppShell
-      topBarProps={{ onDiagramTypeSelect: handleDiagramTypeSelect }}
-      codePanel={<CodeEditorPanel />}
-      simulationPanel={<SimulationPanel />}
-      themePanel={<ThemeEditorPanel />}
-      canvasSlot={
-        diagramType === 'sequence' ? (
-          <SequenceWorkspace
-            style={canvasStyle}
-            customCssText={scopedCustomCss}
-          />
-        ) : (
-          <FlowchartWorkspace
-            style={canvasStyle}
-            customCssText={scopedCustomCss}
-          />
-        )
+  const handleExport = useCallback(
+    (format: ExportFormat) => {
+      const doc = useDiagramStore.getState().toDocument();
+      const fileTransfer = new BrowserFileTransferService();
+
+      if (format === 'json') {
+        const bundle = exportDiagramToJson(doc, activeTheme);
+        fileTransfer.downloadFile({
+          filename: sanitizeFilename(doc.title, '.json'),
+          content: bundle.jsonString,
+          mimeType: MIME_TYPE_JSON,
+        });
+        return;
       }
-      errorBannerSlot={<SyntaxErrorBanner />}
-      playbackDockSlot={<PlaybackDock />}
-    />
+
+      if (format === 'md') {
+        const md = exportDiagramToMarkdown(doc, {
+          includeTitleHeading: true,
+          includeMetadataComments: true,
+        });
+        fileTransfer.downloadMarkdown(md, doc.title);
+        return;
+      }
+
+      if (format === 'svg') {
+        const playbackMode = useDiagramStore.getState().playbackMode;
+        void (async () => {
+          const liveSvg = document.querySelector<SVGSVGElement>(
+            `.${CANVAS_SCOPE_CLASS} [data-zd-svg-host="true"] svg`,
+          );
+
+          if (liveSvg) {
+            const svgString = exportDiagramToSvg(liveSvg, doc, {
+              theme: activeTheme,
+              includeAnimations: true,
+              playbackMode,
+              includeSimulationCaptions: true,
+            });
+            fileTransfer.downloadSvg(svgString, doc.title);
+            return;
+          }
+
+          // Flowchart (React Flow) mode: render clean annotated Mermaid SVG off-screen for standalone export
+          const rendered = await renderMermaidWithAnnotations(
+            doc.mermaidSource,
+            doc.diagramType,
+            Date.now(),
+          );
+          if (!rendered.ok) {
+            return;
+          }
+          const parser = new DOMParser();
+          const parsedDoc = parser.parseFromString(
+            rendered.svgMarkup,
+            'image/svg+xml',
+          );
+          const svgCandidate = parsedDoc.documentElement;
+          if (!svgCandidate || svgCandidate.tagName.toLowerCase() !== 'svg') {
+            return;
+          }
+          const svgString = exportDiagramToSvg(
+            svgCandidate as unknown as SVGSVGElement,
+            doc,
+            {
+              theme: activeTheme,
+              includeAnimations: true,
+              playbackMode,
+              includeSimulationCaptions: true,
+            },
+          );
+          fileTransfer.downloadSvg(svgString, doc.title);
+        })();
+      }
+    },
+    [activeTheme],
+  );
+
+  const handleCopyPromptTemplate = useCallback(() => {
+    const doc = useDiagramStore.getState().toDocument();
+    void copyLlmPromptTemplate(doc, activeTheme);
+  }, [activeTheme]);
+
+  return (
+    <>
+      <AppShell
+        topBarProps={{
+          onDiagramTypeSelect: handleDiagramTypeSelect,
+          onExport: handleExport,
+          onCopyPromptTemplate: handleCopyPromptTemplate,
+        }}
+        codePanel={<CodeEditorPanel />}
+        simulationPanel={<SimulationPanel />}
+        themePanel={<ThemeEditorPanel />}
+        canvasSlot={
+          diagramType === 'sequence' ? (
+            <SequenceWorkspace
+              style={canvasStyle}
+              customCssText={scopedCustomCss}
+            />
+          ) : (
+            <FlowchartWorkspace
+              style={canvasStyle}
+              customCssText={scopedCustomCss}
+            />
+          )
+        }
+        errorBannerSlot={<SyntaxErrorBanner />}
+        playbackDockSlot={<PlaybackDock />}
+      />
+      <ImportAIModal activeTheme={activeTheme} />
+    </>
   );
 }

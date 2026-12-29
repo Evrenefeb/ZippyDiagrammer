@@ -8,6 +8,7 @@ import {
   ArrowRightLeft,
   Check,
   ChevronDown,
+  Copy,
   Download,
   FileCode2,
   FileJson,
@@ -18,6 +19,7 @@ import {
   Plus,
   Redo2,
   Save,
+  Sparkles,
   Trash2,
   Undo2,
   Workflow,
@@ -34,6 +36,8 @@ export interface TopBarProps {
   readonly onDiagramTypeSelect?: (type: DiagramType) => void;
   /** Optional export handler invoked when an export format is selected. */
   readonly onExport?: (format: ExportFormat) => void;
+  /** Optional handler to copy the LLM prompt template to clipboard (`M4.1`). */
+  readonly onCopyPromptTemplate?: () => void;
   /** Optional bound Zustand store override (defaults to `useDiagramStore`). */
   readonly store?: BoundDiagramStore;
 }
@@ -87,6 +91,7 @@ function isEditableElement(target: EventTarget | null): boolean {
 export function TopBar({
   onDiagramTypeSelect,
   onExport,
+  onCopyPromptTemplate,
   store = useDiagramStore,
 }: TopBarProps) {
   const documentId = store((s) => s.documentId);
@@ -97,6 +102,7 @@ export function TopBar({
   const canRedo = store((s) => s.canRedo);
   const setTitle = store((s) => s.setTitle);
   const setDiagramType = store((s) => s.setDiagramType);
+  const setImportModalOpen = store((s) => s.setImportModalOpen);
   const createNewDiagram = store((s) => s.createNewDiagram);
   const openDiagram = store((s) => s.openDiagram);
   const saveCurrentDiagram = store((s) => s.saveCurrentDiagram);
@@ -554,6 +560,21 @@ export function TopBar({
           </button>
         </div>
 
+        <button
+          type="button"
+          data-testid="open-import-ai-modal-btn"
+          onClick={() => {
+            setIsFileMenuOpen(false);
+            setIsExportMenuOpen(false);
+            setImportModalOpen(true);
+          }}
+          title="AI JSON veya Markdown içe aktar"
+          className="flex h-8 items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-950/50 px-2.5 text-xs font-medium text-indigo-200 transition hover:border-indigo-400/60 hover:bg-indigo-900/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
+          <span>AI İçe Aktar</span>
+        </button>
+
         <div ref={exportMenuRef} className="relative">
           <button
             type="button"
@@ -592,7 +613,31 @@ export function TopBar({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-slate-100">
                           <span>Export {option.label}</span>
-                          {!onExport && (
+                          {onCopyPromptTemplate && (
+                <div className="border-t border-slate-800 p-1.5">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      onCopyPromptTemplate();
+                      setIsExportMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition hover:bg-slate-800"
+                  >
+                    <Copy className="h-4 w-4 shrink-0 text-indigo-400" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-medium text-indigo-200">
+                        Prompt Şablonu Kopyala
+                      </div>
+                      <div className="truncate text-[11px] text-slate-400">
+                        LLM için JSON şema promptu
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              )}
+
+              {!onExport && (
                             <span className="rounded bg-amber-500/15 px-1 py-px text-[9px] font-semibold tracking-wide text-amber-300">
                               M4
                             </span>
@@ -606,6 +651,30 @@ export function TopBar({
                   );
                 })}
               </div>
+
+              {onCopyPromptTemplate && (
+                <div className="border-t border-slate-800 p-1.5">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      onCopyPromptTemplate();
+                      setIsExportMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition hover:bg-slate-800"
+                  >
+                    <Copy className="h-4 w-4 shrink-0 text-indigo-400" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-medium text-indigo-200">
+                        Prompt Şablonu Kopyala
+                      </div>
+                      <div className="truncate text-[11px] text-slate-400">
+                        LLM için JSON şema promptu
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              )}
 
               {!onExport && (
                 <div className="border-t border-slate-800 bg-slate-950/60 px-3 py-2 text-[11px] text-slate-400">

@@ -8,6 +8,7 @@ import {
   type DiagramDocument,
   type ThemeDefinition,
 } from '@/core/schema';
+import { buildExecutionNarrativeMarkdown } from './narrativeBuilder';
 
 /**
  * Normalizes a validated `DiagramDocument` (and optional `activeTheme`) into a canonical,
@@ -63,8 +64,9 @@ export function buildLlmPromptTemplate(
 ): string {
   const normalizedDoc = buildExportableDiagramDocument(document, activeTheme);
   const currentJson = JSON.stringify(normalizedDoc, null, 2);
+  const executionNarrative = buildExecutionNarrativeMarkdown(normalizedDoc, '###');
 
-  return [
+  const lines: string[] = [
     'Sen Zippy Diagrammer uyumlu bir diyagram ve simülasyon mimarısın.',
     'Aşağıdaki kurallara birebir uyarak YALNIZCA geçerli bir JSON nesnesi üret (açıklama metni ekleme veya tek bir ```json kod bloğu içinde döndür):',
     '',
@@ -89,14 +91,34 @@ export function buildLlmPromptTemplate(
     '### 3. İzin Verilen Efekt Türleri (`effect`)',
     '`"flow"` (akan toplar - oklar/mesajlar için önerilir), `"highlight"`, `"pulse"`, `"glow"`, `"fade"`, `"dash"`',
     '',
-    '### 4. Mevcut Diyagram Bağlamı (Referans JSON)',
-    '```json',
-    currentJson,
-    '```',
-    '',
-    '### 5. İstenen Değişiklik / Yeni Diyagram Görevi',
-    '[İSTEĞİNİZİ BURAYA YAZIN — örn. "Bu akışa hata yakalama ve önbellek adımlarını ekleyip her adımı anlatan 5 adımlık simülasyon oluştur."]',
-  ].join('\n');
+  ];
+
+  if (executionNarrative) {
+    lines.push(
+      '### 4. Mevcut Yürütme / Simülasyon Özeti (Diyagramın Çalışma Sırası)',
+      executionNarrative,
+      '',
+      '### 5. Mevcut Diyagram Bağlamı (Referans JSON)',
+      '```json',
+      currentJson,
+      '```',
+      '',
+      '### 6. İstenen Değişiklik / Yeni Diyagram Görevi',
+      '[İSTEĞİNİZİ BURAYA YAZIN — örn. "Bu akışa hata yakalama ve önbellek adımlarını ekleyip her adımı anlatan 5 adımlık simülasyon oluştur."]',
+    );
+  } else {
+    lines.push(
+      '### 4. Mevcut Diyagram Bağlamı (Referans JSON)',
+      '```json',
+      currentJson,
+      '```',
+      '',
+      '### 5. İstenen Değişiklik / Yeni Diyagram Görevi',
+      '[İSTEĞİNİZİ BURAYA YAZIN — örn. "Bu akışa hata yakalama ve önbellek adımlarını ekleyip her adımı anlatan 5 adımlık simülasyon oluştur."]',
+    );
+  }
+
+  return lines.join('\n');
 }
 
 /**

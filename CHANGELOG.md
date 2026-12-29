@@ -5,6 +5,33 @@ Format [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) prensiplerini te
 
 ---
 
+## [0.5.0] - 2026-12-29 — Dalga 5 (AI-Ready Export/Import, Obsidian SVG & LiveMermaid Görsel Editörler)
+
+Dalga 5 (`M4.1`, `M4.2`, `M4.3`) ile birlikte AI-ready dışa/içe aktarım, Obsidian uyumlu `<script>`-siz CSS `@keyframes` `.svg` dışa aktarımı ve LiveMermaid esintili görsel diyagram editörleri tamamlanarak doğrulandı.
+
+### Eklendi (Added)
+
+#### `M4.1` — AI-Ready JSON & Markdown Dışa Aktarım (commit `5570d3d`)
+- **`jsonExporter.ts` (`src/core/export/jsonExporter.ts`):** `DiagramDocumentSchema` ve `AIImportPayloadSchema` (Zod `R-04`) doğrulamalı `exportDiagramToJson`, deterministik `data-zd-id` kurallarını öğreten `buildLlmPromptTemplate` ve panoya tek tıkla kopyalayan `copyLlmPromptTemplate` (*"Prompt Şablonu Kopyala"*).
+- **`mdExporter.ts` (`src/core/export/mdExporter.ts`):** `%% @zd-meta` animasyon/simülasyon/tema metadata'sını kayıpsız gömen GitHub/Obsidian uyumlu `exportDiagramToMarkdown` ve Markdown içinden Mermaid bloğunu çıkaran `extractMermaidFromMarkdown`.
+
+#### `M4.2` — AI İçe Aktarma Modalı & TopBar Entegrasyonu
+- **`ImportAIModal.tsx` (`src/components/modals/ImportAIModal.tsx`):** LLM'den yapıştırılan veya yüklenen `.json` / `.md` / `.mmd` içeriklerini `AIImportPayloadSchema` ve adaptör sözdizimi kontrolüyle doğrulayıp `useDiagramStore.importAIPayload(...)` üzerinden tek tıkla yükleyen modal; modal içinden *"Prompt Şablonu Kopyala"* desteği.
+- **`TopBar.tsx` & `App.tsx`:** `AI İçe Aktar` butonu, `Export` menüsüne `.json`, `.md`, `.svg` indirme ve `Prompt Şablonu Kopyala` aksiyonları bağlandı.
+
+#### `M4.3` — Obsidian Uyumlu `<script>`-siz CSS `@keyframes` SVG Export
+- **`svgExporter.ts` (`src/core/export/svgExporter.ts`):** Klonlanan SVG üzerinde tüm `<script>`, `<iframe>`, `on*` inline event ve `javascript:` URI'larını temizleyen (`R-03`, `R-04`), `--zd-*` tema değişkenlerini, kapsamlı `customCSS`'i ve saf CSS `@keyframes` animasyonlarını (`flow` akan toplar dahil) gömülü `<style>` etiketiyle üreten bağımsız `.svg` dışa aktarıcısı.
+
+#### LiveMermaid Tarzı Görsel Editörler & UX İyileştirmeleri (commit `22afc07`, `5570d3d`)
+- **Sequence Yapısal Oluşturucu (`src/components/sequence/`):** `Participants` (`autonumber`, `participant`/`actor`, sıralama, otomatik referans güncelleyen çift tık yeniden adlandırma) + `Timeline` (8 ok tipi, aktivasyon, tek/çift katılımcılı `Note`, iç içe `loop`/`alt`/`opt`/`par`/`critical`/`break` fragment'ları) ve sürüklenebilir ayırıcılı Split View (`SequenceWorkspace.tsx`).
+- **Flowchart Serbest Düzenleme Tuvali (`src/components/flowchart/`):** `@xyflow/react` + `@dagrejs/dagre` tabanlı serbest sürüklenebilir 10 şekil + `Subgraph` tuvali, 8 kenar/köşe bağlantı portu (`ConnectionMode.Loose`), `Auto-arrange`, `Click to place`, `Curved`/`Straight`/`Step` kenar yönlendirme, düğüm renk seçicileri, ok uçları/stilleri, `MiniMap`, `Connected`/`Grow`/pano kısayolları ve doküman bazlı `localStorage` (`zd:layout:<docId>`) konum/port kalıcılığı.
+- **Animasyon & Simülasyon Motoru İyileştirmeleri:** `flow` efektine yol boyunca akan yuvarlak top katmanı eklendi; `SimulationPanel`'de alta taşınan `+` butonu, `Tümünü Sil` ve yerel taslaklı `CaptionInput` eklendi; `PlaybackDock` `MutationObserver` yükü optimize edildi.
+
+### Düzeltildi (Fixed)
+- **Canvas Zoom Netliği & Simülasyon Kırılması:** `will-change-transform` kaynaklı zoom bulanıklığı, `MutationObserver` sonsuz döngüsü, `transform: scale()` kaynaklı düğüm ışınlanması ve Flowchart ok port/yön/stil (`Reverse direction`, `Source/Target tip`, `Open`) hataları giderildi.
+
+---
+
 ## [0.4.0] - 2026-12-28 — Dalga 4 (Animasyon Motoru, Adım Adım Simülasyon & PlaybackDock)
 
 Dalga 4 alt milestone'ları (`M3.1` → `M3.2` → `M3.3`) dondurulmuş çekirdek sözleşmelere bağlı kalınarak lineer sıra ve tam doğrulamayla (`typecheck`, `lint`, `vitest`, `build`) geliştirilip `main` dalına işlenmiştir.
