@@ -10,23 +10,18 @@ Zippy Diagrammer
     │
     ├── [SOL BÖLGE] Logo + Menü Çubuğu (Hover ile menüler arası geçiş)
     │   │
-    │   ├── Dosya
-    │   │   ├── Yeni Diyagram ▸
-    │   │   │   ├── Flowchart                     (Alt+Shift+F)
-    │   │   │   └── Sequence                      (Alt+Shift+S)
-    │   │   ├── Kayıtlı Diyagramlar ▸             (Liste + Aktif İşareti + Sil)
-    │   │   ├── Kaydet                            (Ctrl+S)
-    │   │   ├── Yeniden Adlandır                  (F2)
+    │   ├── Dosya (Yalnızca Proje İşlemleri)
+    │   │   ├── Yeni Proje
+    │   │   ├── Kayıtlı Projeler ▸             (Liste + Aktif İşareti + Sil)
+    │   │   ├── Projeyi Kaydet                    (Ctrl+S)
+    │   │   ├── Proje Adını Değiştir
     │   │   ├── ──────────────────────
-    │   │   ├── AI JSON / Markdown İçe Aktar      (Alt+Shift+I)
-    │   │   ├── Dışa Aktar ▸
-    │   │   │   ├── AI JSON (.json)
-    │   │   │   ├── Markdown + Simülasyon (.md)
-    │   │   │   ├── Obsidian Animasyonlu SVG (.svg)
-    │   │   │   ├── ──────────────────
-    │   │   │   └── AI Prompt Şablonu Kopyala
+    │   │   ├── Proje İçe Aktar (.json)
+    │   │   ├── Proje Dışa Aktar ▸
+    │   │   │   ├── Proje Paketi (.json)
+    │   │   │   └── Proje Özeti (.md)
     │   │   └── ──────────────────────
-    │   │       └── Mevcut Diyagramı Sil
+    │   │       └── Projeyi Sil
     │   │
     │   ├── Düzenle
     │   │   ├── Geri Al                           (Ctrl+Z)
@@ -39,10 +34,17 @@ Zippy Diagrammer
     │   │   ├── Animasyon Kurallarını Temizle
     │   │   └── Simülasyon Adımlarını Temizle
     │   │
-    │   ├── Diyagram
-    │   │   ├── Diyagram Tipi ▸                   (M6'da yeni tipler buraya eklenir)
-    │   │   │   ├── ● Flowchart
-    │   │   │   └── ○ Sequence
+    │   ├── Diyagram (Aktif Proje İçinde)
+    │   │   ├── Diyagram Tipi ▸
+    │   │   │   ├── Flowchart ▸
+    │   │   │   │   ├── Yeni                      (Alt+Shift+F)
+    │   │   │   │   ├── İçe Aktar (AI JSON / MD)
+    │   │   │   │   └── Dışa Aktar ▸ (.json / .md / .svg / Prompt Kopyala)
+    │   │   │   ├── Sequence ▸
+    │   │   │   │   ├── Yeni                      (Alt+Shift+S)
+    │   │   │   │   ├── İçe Aktar (AI JSON / MD)
+    │   │   │   │   └── Dışa Aktar ▸ (.json / .md / .svg / Prompt Kopyala)
+    │   │   │   └── Class (Yakında · M6)
     │   │   ├── Akış Yönü ▸                       (Yalnızca Flowchart aktifken)
     │   │   │   ├── Yukarıdan Aşağıya (TD)
     │   │   │   ├── Soldan Sağa (LR)

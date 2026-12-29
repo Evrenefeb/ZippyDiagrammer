@@ -1,4 +1,5 @@
 import {
+  type ChangeEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useCallback,
@@ -22,8 +23,13 @@ import {
   Zap,
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
+import { useProjectStore } from '@/app/store/useProjectStore';
 import { defaultAdapterRegistry } from '@/core/adapters';
+import { parseImportedProjectJson } from '@/core/export/projectExporter';
 import type { DiagramType } from '@/core/schema';
+import { deleteProjectFromStorage } from '@/core/storage/projectStorage';
+import { defaultAnimatorEngine } from '@/engine/animator';
+import { defaultSimulatorEngine } from '@/engine/simulator';
 import {
   ConfirmActionDialog,
   HelpModals,
@@ -48,10 +54,12 @@ import {
 } from './menuLabels';
 
 export type ExportFormat = 'json' | 'md' | 'svg';
+export type ProjectExportFormat = 'project-json' | 'project-md';
 
 export interface TopBarProps {
   readonly onDiagramTypeSelect?: (type: DiagramType) => void;
   readonly onExport?: (format: ExportFormat) => void;
+  readonly onExportProject?: (format: ProjectExportFormat) => void;
   readonly onCopyPromptTemplate?: () => void;
   readonly store?: BoundDiagramStore;
 }
@@ -66,13 +74,13 @@ type TopMenuKey =
   | 'quick-type'
   | null;
 
-const EXPORT_OPTIONS: readonly {
+const DIAGRAM_EXPORT_OPTIONS: readonly {
   readonly format: ExportFormat;
   readonly label: string;
 }[] = [
-  { format: 'json', label: TOP_BAR_LABELS.file.exportJson },
-  { format: 'md', label: TOP_BAR_LABELS.file.exportMd },
-  { format: 'svg', label: TOP_BAR_LABELS.file.exportSvg },
+  { format: 'json', label: TOP_BAR_LABELS.diagram.exportJson },
+  { format: 'md', label: TOP_BAR_LABELS.diagram.exportMd },
+  { format: 'svg', label: TOP_BAR_LABELS.diagram.exportSvg },
 ];
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -197,21 +205,19 @@ function SubMenuItem({
 
 /**
  * Single-row hybrid desktop/studio Top Bar (`docs/top-bar-menu-tree.md`):
- * - Left: Logo + 6 native-style dropdown menus (Dosya, Düzenle, Diyagram, Görünüm, Oynat, Yardım)
- * - Center: Inline editable diagram title + compact diagram type selector
- * - Right: Undo/Redo + Light/Dark mode toggle
+ * - `Dosya`: strictly Project lifecycle (New, Saved Projects, Save, Rename, Import/Export Project, Delete)
+ * - `Diyagram`: per-type submenus (`Flowchart`, `Sequence`, `Class`) with `Yeni`, `İçe Aktar`, `Dışa Aktar`
+ *   plus preserved `Akış Yönü`, `Hazır Şablonlar`, and `Varsayılan Şablona Sıfırla`
  */
 export function TopBar({
-  onDiagramTypeSelect,
   onExport,
+  onExportProject,
   onCopyPromptTemplate,
   store = useDiagramStore,
 }: TopBarProps) {
-  const documentId = store((s) => s.documentId);
   const title = store((s) => s.title);
   const diagramType = store((s) => s.diagramType);
   const mermaidSource = store((s) => s.mermaidSource);
-  const savedDiagrams = store((s) => s.savedDiagrams);
   const selectedElementId = store((s) => s.selectedElementId);
   const hideMetadataComments = store((s) => s.hideMetadataComments);
   const playbackMode = store((s) => s.playbackMode);
@@ -221,8 +227,6 @@ export function TopBar({
   const canUndo = store((s) => s.canUndo);
   const canRedo = store((s) => s.canRedo);
 
-  const setTitle = store((s) => s.setTitle);
-  const setDiagramType = store((s) => s.setDiagramType);
   const setMermaidSource = store((s) => s.setMermaidSource);
   const applyCanvasMutation = store((s) => s.applyCanvasMutation);
   const setSelectedElementId = store((s) => s.setSelectedElementId);
@@ -233,19 +237,32 @@ export function TopBar({
   const removeSimulationStep = store((s) => s.removeSimulationStep);
   const setImportModalOpen = store((s) => s.setImportModalOpen);
   const setActiveThemeId = store((s) => s.setActiveThemeId);
-  const createNewDiagram = store((s) => s.createNewDiagram);
-  const openDiagram = store((s) => s.openDiagram);
-  const saveCurrentDiagram = store((s) => s.saveCurrentDiagram);
-  const deleteDiagram = store((s) => s.deleteDiagram);
   const undo = store((s) => s.undo);
   const redo = store((s) => s.redo);
 
+  const activeProject = useProjectStore((s) => s.activeProject);
+  const savedProjects = useProjectStore((s) => s.savedProjects);
+  const createProject = useProjectStore((s) => s.createProject);
+  const openProject = useProjectStore((s) => s.openProject);
+  const saveActiveProject = useProjectStore((s) => s.saveActiveProject);
+  const renameProject = useProjectStore((s) => s.renameProject);
+  const deleteActiveProject = useProjectStore((s) => s.deleteActiveProject);
+  const importProject = useProjectStore((s) => s.importProject);
+  const addDiagramToProject = useProjectStore((s) => s.addDiagramToProject);
+  const selectDiagram = useProjectStore((s) => s.selectDiagram);
+  const renameDiagram = useProjectStore((s) => s.renameDiagram);
+  const switchActiveDiagramType = useProjectStore(
+    (s) => s.switchActiveDiagramType,
+  );
+
+  const hasActiveProject = activeProject !== null;
   const isDark = activeThemeId === 'dark-neon';
 
   const [openMenu, setOpenMenu] = useState<TopMenuKey>(null);
-  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [editingTarget, setEditingTarget] = useState<'diagram' | 'project' | null>(
+    null,
+  );
   const [titleDraft, setTitleDraft] = useState(title);
-  const [isSaving, setIsSaving] = useState(false);
   const [leftSidebarVisible, setLeftSidebarVisible] = useState(true);
   const [rightSidebarVisible, setRightSidebarVisible] = useState(true);
   const [gridConfig, setGridConfig] = useState<GridConfig>(() =>
@@ -259,6 +276,7 @@ export function TopBar({
 
   const headerRef = useRef<HTMLElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const projectFileInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -281,17 +299,11 @@ export function TopBar({
   }, []);
 
   useEffect(() => {
-    if (!isEditingTitle) {
-      setTitleDraft(title);
-    }
-  }, [title, isEditingTitle]);
-
-  useEffect(() => {
-    if (isEditingTitle) {
+    if (editingTarget !== null) {
       titleInputRef.current?.focus();
       titleInputRef.current?.select();
     }
-  }, [isEditingTitle]);
+  }, [editingTarget]);
 
   useEffect(() => {
     if (!openMenu) {
@@ -344,25 +356,35 @@ export function TopBar({
     [setActiveThemeId],
   );
 
-  const startTitleEdit = useCallback(() => {
+  const startDiagramTitleEdit = useCallback(() => {
     setOpenMenu(null);
     setTitleDraft(title);
-    setIsEditingTitle(true);
+    setEditingTarget('diagram');
   }, [title]);
 
-  const commitTitleEdit = () => {
-    const nextTitle = titleDraft.trim();
-    if (nextTitle.length > 0 && nextTitle !== title) {
-      setTitle(nextTitle, 'system');
-    } else {
-      setTitleDraft(title);
+  const startProjectTitleEdit = useCallback(() => {
+    if (!activeProject) {
+      return;
     }
-    setIsEditingTitle(false);
+    setOpenMenu(null);
+    setTitleDraft(activeProject.title);
+    setEditingTarget('project');
+  }, [activeProject]);
+
+  const commitTitleEdit = () => {
+    const trimmed = titleDraft.trim();
+    if (trimmed.length > 0) {
+      if (editingTarget === 'project') {
+        renameProject(trimmed);
+      } else if (editingTarget === 'diagram' && activeProject) {
+        renameDiagram(activeProject.activeDiagramId, trimmed);
+      }
+    }
+    setEditingTarget(null);
   };
 
   const cancelTitleEdit = () => {
-    setTitleDraft(title);
-    setIsEditingTitle(false);
+    setEditingTarget(null);
   };
 
   const handleTitleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -375,46 +397,43 @@ export function TopBar({
     }
   };
 
-  const handleSave = useCallback(async () => {
-    if (isSaving) {
+  const handleSaveProject = useCallback(() => {
+    setOpenMenu(null);
+    saveActiveProject();
+    showToast(TOP_BAR_LABELS.toasts.saved);
+  }, [saveActiveProject, showToast]);
+
+  const handleProjectFileImport = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) {
       return;
     }
-    setOpenMenu(null);
-    setIsSaving(true);
     try {
-      await saveCurrentDiagram();
-      showToast(TOP_BAR_LABELS.toasts.saved);
-    } finally {
-      setIsSaving(false);
-    }
-  }, [isSaving, saveCurrentDiagram, showToast]);
-
-  const handleCreate = useCallback(
-    async (nextType: DiagramType) => {
-      setOpenMenu(null);
-      await createNewDiagram({ diagramType: nextType });
-    },
-    [createNewDiagram],
-  );
-
-  const handleOpen = useCallback(
-    async (id: string) => {
-      setOpenMenu(null);
-      await openDiagram(id);
-    },
-    [openDiagram],
-  );
-
-  const handleDiagramTypeClick = useCallback(
-    (nextType: DiagramType) => {
-      setOpenMenu(null);
-      if (onDiagramTypeSelect) {
-        onDiagramTypeSelect(nextType);
+      const text = await file.text();
+      const parsed = parseImportedProjectJson(text);
+      if (!parsed.ok) {
+        showToast(TOP_BAR_LABELS.toasts.projectImportError);
         return;
       }
-      setDiagramType(nextType, 'system');
+      importProject(parsed.project);
+      showToast(TOP_BAR_LABELS.toasts.projectImported);
+    } catch {
+      showToast(TOP_BAR_LABELS.toasts.projectImportError);
+    }
+  };
+
+  const handleAddDiagram = useCallback(
+    (nextType: DiagramType) => {
+      if (!hasActiveProject) {
+        return;
+      }
+      setOpenMenu(null);
+      addDiagramToProject(nextType);
     },
-    [onDiagramTypeSelect, setDiagramType],
+    [addDiagramToProject, hasActiveProject],
   );
 
   const handleCopyMermaid = useCallback(() => {
@@ -433,7 +452,7 @@ export function TopBar({
     }
   }, [onCopyPromptTemplate, showToast]);
 
-  const handleExportClick = useCallback(
+  const handleExportDiagramClick = useCallback(
     (format: ExportFormat) => {
       setOpenMenu(null);
       if (onExport) {
@@ -441,6 +460,16 @@ export function TopBar({
       }
     },
     [onExport],
+  );
+
+  const handleExportProjectClick = useCallback(
+    (format: ProjectExportFormat) => {
+      setOpenMenu(null);
+      if (onExportProject) {
+        onExportProject(format);
+      }
+    },
+    [onExportProject],
   );
 
   const handleDeleteSelected = useCallback(() => {
@@ -484,11 +513,32 @@ export function TopBar({
   const handleApplyTemplate = useCallback(
     (preset: DiagramTemplatePreset) => {
       setOpenMenu(null);
+      if (diagramType !== preset.diagramType) {
+        switchActiveDiagramType(preset.diagramType);
+      } else {
+        defaultAnimatorEngine.stop();
+        defaultSimulatorEngine.reset();
+        const animIds = store.getState().animation.rules.map((r) => r.id);
+        for (const id of animIds) {
+          removeAnimationRule(id, 'system');
+        }
+        const simIds = store.getState().simulationSteps.map((s) => s.id);
+        for (const id of simIds) {
+          removeSimulationStep(id, 'system');
+        }
+      }
       setSelectedElementId(null);
-      setDiagramType(preset.diagramType, 'system');
       setMermaidSource(preset.mermaidSource, 'system');
     },
-    [setDiagramType, setMermaidSource, setSelectedElementId],
+    [
+      diagramType,
+      removeAnimationRule,
+      removeSimulationStep,
+      setMermaidSource,
+      setSelectedElementId,
+      store,
+      switchActiveDiagramType,
+    ],
   );
 
   const handleResetToDefaultTemplate = useCallback(() => {
@@ -497,14 +547,31 @@ export function TopBar({
       title: TOP_BAR_LABELS.confirm.resetTemplateTitle,
       message: TOP_BAR_LABELS.confirm.resetTemplateMessage,
       onConfirm: () => {
+        defaultAnimatorEngine.stop();
+        defaultSimulatorEngine.reset();
         const adapter = defaultAdapterRegistry.get(diagramType);
         if (adapter) {
+          const animIds = store.getState().animation.rules.map((r) => r.id);
+          for (const id of animIds) {
+            removeAnimationRule(id, 'system');
+          }
+          const simIds = store.getState().simulationSteps.map((s) => s.id);
+          for (const id of simIds) {
+            removeSimulationStep(id, 'system');
+          }
           setSelectedElementId(null);
           setMermaidSource(adapter.defaultTemplate, 'system');
         }
       },
     });
-  }, [diagramType, setMermaidSource, setSelectedElementId]);
+  }, [
+    diagramType,
+    removeAnimationRule,
+    removeSimulationStep,
+    setMermaidSource,
+    setSelectedElementId,
+    store,
+  ]);
 
   const handleClearAnimations = useCallback(() => {
     setOpenMenu(null);
@@ -512,6 +579,7 @@ export function TopBar({
       title: TOP_BAR_LABELS.confirm.clearAnimationsTitle,
       message: TOP_BAR_LABELS.confirm.clearAnimationsMessage,
       onConfirm: () => {
+        defaultAnimatorEngine.stop();
         const ids = store.getState().animation.rules.map((r) => r.id);
         for (const id of ids) {
           removeAnimationRule(id, 'system');
@@ -526,6 +594,7 @@ export function TopBar({
       title: TOP_BAR_LABELS.confirm.clearSimulationsTitle,
       message: TOP_BAR_LABELS.confirm.clearSimulationsMessage,
       onConfirm: () => {
+        defaultSimulatorEngine.reset();
         const ids = store.getState().simulationSteps.map((s) => s.id);
         for (const id of ids) {
           removeSimulationStep(id, 'system');
@@ -534,18 +603,18 @@ export function TopBar({
     });
   }, [removeSimulationStep, store]);
 
-  const handleDeleteCurrentDiagram = useCallback(() => {
+  const handleDeleteCurrentProject = useCallback(() => {
     setOpenMenu(null);
     setPendingConfirm({
-      title: TOP_BAR_LABELS.confirm.deleteDiagramTitle,
-      message: TOP_BAR_LABELS.confirm.deleteDiagramMessage,
-      onConfirm: async () => {
-        await deleteDiagram(documentId);
+      title: TOP_BAR_LABELS.confirm.deleteProjectTitle,
+      message: TOP_BAR_LABELS.confirm.deleteProjectMessage,
+      onConfirm: () => {
+        deleteActiveProject();
       },
     });
-  }, [deleteDiagram, documentId]);
+  }, [deleteActiveProject]);
 
-  // Global conflict-free keyboard shortcuts (`docs/top-bar-menu-tree.md`)
+  // Global conflict-free keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const isMod = event.ctrlKey || event.metaKey;
@@ -556,7 +625,7 @@ export function TopBar({
 
       if (isMod && !event.altKey && !event.shiftKey && key === 's') {
         event.preventDefault();
-        void handleSave();
+        handleSaveProject();
         return;
       }
 
@@ -593,17 +662,19 @@ export function TopBar({
       if (event.altKey && event.shiftKey && !isMod) {
         if (key === 'f') {
           event.preventDefault();
-          void handleCreate('flowchart');
+          handleAddDiagram('flowchart');
           return;
         }
         if (key === 's') {
           event.preventDefault();
-          void handleCreate('sequence');
+          handleAddDiagram('sequence');
           return;
         }
         if (key === 'i') {
-          event.preventDefault();
-          setImportModalOpen(true);
+          if (hasActiveProject) {
+            event.preventDefault();
+            setImportModalOpen(true);
+          }
           return;
         }
         if (key === 'c') {
@@ -642,7 +713,7 @@ export function TopBar({
 
       if (event.key === 'F2' && !isMod && !event.altKey && !event.shiftKey) {
         event.preventDefault();
-        startTitleEdit();
+        startDiagramTitleEdit();
         return;
       }
 
@@ -681,14 +752,15 @@ export function TopBar({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    handleAddDiagram,
     handleCopyMermaid,
-    handleCreate,
     handleDeleteSelected,
-    handleSave,
+    handleSaveProject,
     handleToggleLeftSidebar,
     handleToggleRightSidebar,
+    hasActiveProject,
     setImportModalOpen,
-    startTitleEdit,
+    startDiagramTitleEdit,
     store,
   ]);
 
@@ -717,12 +789,68 @@ export function TopBar({
         : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
     }`;
 
+  const renderDiagramTypeActions = (
+    targetType: DiagramType,
+    shortcutNew: string,
+  ) => {
+    const isActiveType = diagramType === targetType;
+    return (
+      <>
+        <MenuItem
+          label={TOP_BAR_LABELS.diagram.newDiagram}
+          shortcut={shortcutNew}
+          disabled={!hasActiveProject}
+          onClick={() => handleAddDiagram(targetType)}
+        />
+        <MenuItem
+          label={TOP_BAR_LABELS.diagram.importDiagram}
+          disabled={!hasActiveProject}
+          onClick={() => {
+            setOpenMenu(null);
+            setImportModalOpen(true);
+          }}
+        />
+        <SubMenuItem
+          label={TOP_BAR_LABELS.diagram.exportDiagram}
+          disabled={!isActiveType || !onExport}
+        >
+          {DIAGRAM_EXPORT_OPTIONS.map((opt) => (
+            <MenuItem
+              key={opt.format}
+              label={opt.label}
+              disabled={!onExport}
+              onClick={() => handleExportDiagramClick(opt.format)}
+            />
+          ))}
+          {onCopyPromptTemplate && (
+            <>
+              <MenuSeparator />
+              <MenuItem
+                label={TOP_BAR_LABELS.diagram.copyPrompt}
+                onClick={handleCopyPrompt}
+              />
+            </>
+          )}
+        </SubMenuItem>
+      </>
+    );
+  };
+
   return (
     <>
       <header
         ref={headerRef}
         className="relative z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3 text-slate-100 select-none"
       >
+        {/* Hidden input for Project JSON import */}
+        <input
+          ref={projectFileInputRef}
+          type="file"
+          accept=".json"
+          className="hidden"
+          onChange={(e) => void handleProjectFileImport(e)}
+        />
+
         {/* LEFT: Brand icon + 6 native desktop menus */}
         <div className="flex shrink-0 items-center gap-1">
           <span
@@ -738,7 +866,7 @@ export function TopBar({
             aria-label="Ana menü çubuğu"
             className="flex items-center gap-0.5"
           >
-            {/* 1. DOSYA */}
+            {/* 1. DOSYA (Strictly Project Operations) */}
             <div className="relative">
               <button
                 type="button"
@@ -758,30 +886,25 @@ export function TopBar({
                   aria-label={TOP_BAR_LABELS.menus.file}
                   className="absolute top-full left-0 z-40 mt-1.5 w-64 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
                 >
-                  <SubMenuItem label={TOP_BAR_LABELS.file.newDiagram}>
-                    <MenuItem
-                      label={TOP_BAR_LABELS.file.newFlowchart}
-                      shortcut="Alt+Shift+F"
-                      onClick={() => void handleCreate('flowchart')}
-                    />
-                    <MenuItem
-                      label={TOP_BAR_LABELS.file.newSequence}
-                      shortcut="Alt+Shift+S"
-                      onClick={() => void handleCreate('sequence')}
-                    />
-                  </SubMenuItem>
+                  <MenuItem
+                    label={TOP_BAR_LABELS.file.newProject}
+                    onClick={() => {
+                      setOpenMenu(null);
+                      createProject();
+                    }}
+                  />
 
                   <SubMenuItem
-                    label={`${TOP_BAR_LABELS.file.savedDiagrams} (${savedDiagrams.length})`}
+                    label={`${TOP_BAR_LABELS.file.savedProjects} (${savedProjects.length})`}
                   >
-                    {savedDiagrams.length === 0 ? (
+                    {savedProjects.length === 0 ? (
                       <p className="px-2.5 py-2 text-xs text-slate-500">
-                        {TOP_BAR_LABELS.file.noSavedDiagrams}
+                        {TOP_BAR_LABELS.file.noSavedProjects}
                       </p>
                     ) : (
                       <div className="max-h-60 space-y-0.5 overflow-y-auto">
-                        {savedDiagrams.map((item) => {
-                          const isActive = item.id === documentId;
+                        {savedProjects.map((item) => {
+                          const isActive = activeProject?.id === item.id;
                           return (
                             <div
                               key={item.id}
@@ -790,7 +913,10 @@ export function TopBar({
                               <button
                                 type="button"
                                 role="menuitem"
-                                onClick={() => void handleOpen(item.id)}
+                                onClick={() => {
+                                  setOpenMenu(null);
+                                  openProject(item.id);
+                                }}
                                 className={`flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${
                                   isActive
                                     ? 'bg-sky-500/15 text-sky-200'
@@ -805,21 +931,24 @@ export function TopBar({
                                 <span className="truncate font-medium">
                                   {item.title}
                                 </span>
-                                <span className="ml-auto shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400 capitalize">
-                                  {item.diagramType}
+                                <span className="ml-auto shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400 tabular-nums">
+                                  {item.diagramCount}
                                 </span>
                               </button>
-                              <button
-                                type="button"
-                                aria-label={`Sil: ${item.title}`}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  void deleteDiagram(item.id);
-                                }}
-                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-400"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
+                              {!isActive && (
+                                <button
+                                  type="button"
+                                  aria-label={`Sil: ${item.title}`}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    deleteProjectFromStorage(item.id);
+                                    saveActiveProject();
+                                  }}
+                                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-400"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              )}
                             </div>
                           );
                         })}
@@ -828,56 +957,50 @@ export function TopBar({
                   </SubMenuItem>
 
                   <MenuItem
-                    label={
-                      isSaving ? TOP_BAR_LABELS.file.saving : TOP_BAR_LABELS.file.save
-                    }
+                    label={TOP_BAR_LABELS.file.saveProject}
                     shortcut="Ctrl+S"
-                    disabled={isSaving}
-                    onClick={() => void handleSave()}
+                    disabled={!hasActiveProject}
+                    onClick={handleSaveProject}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.file.rename}
-                    shortcut="F2"
-                    onClick={startTitleEdit}
+                    label={TOP_BAR_LABELS.file.renameProject}
+                    disabled={!hasActiveProject}
+                    onClick={startProjectTitleEdit}
                   />
 
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.file.importAi}
-                    shortcut="Alt+Shift+I"
+                    label={TOP_BAR_LABELS.file.importProject}
                     onClick={() => {
                       setOpenMenu(null);
-                      setImportModalOpen(true);
+                      projectFileInputRef.current?.click();
                     }}
                   />
 
-                  <SubMenuItem label={TOP_BAR_LABELS.file.export}>
-                    {EXPORT_OPTIONS.map((opt) => (
-                      <MenuItem
-                        key={opt.format}
-                        label={opt.label}
-                        disabled={!onExport}
-                        onClick={() => handleExportClick(opt.format)}
-                      />
-                    ))}
-                    {onCopyPromptTemplate && (
-                      <>
-                        <MenuSeparator />
-                        <MenuItem
-                          label={TOP_BAR_LABELS.file.copyPrompt}
-                          onClick={handleCopyPrompt}
-                        />
-                      </>
-                    )}
+                  <SubMenuItem
+                    label={TOP_BAR_LABELS.file.exportProject}
+                    disabled={!hasActiveProject || !onExportProject}
+                  >
+                    <MenuItem
+                      label={TOP_BAR_LABELS.file.exportProjectJson}
+                      disabled={!onExportProject}
+                      onClick={() => handleExportProjectClick('project-json')}
+                    />
+                    <MenuItem
+                      label={TOP_BAR_LABELS.file.exportProjectMd}
+                      disabled={!onExportProject}
+                      onClick={() => handleExportProjectClick('project-md')}
+                    />
                   </SubMenuItem>
 
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.file.deleteCurrent}
+                    label={TOP_BAR_LABELS.file.deleteProject}
+                    disabled={!hasActiveProject}
                     danger
-                    onClick={handleDeleteCurrentDiagram}
+                    onClick={handleDeleteCurrentProject}
                   />
                 </div>
               )}
@@ -962,7 +1085,7 @@ export function TopBar({
               )}
             </div>
 
-            {/* 3. DİYAGRAM */}
+            {/* 3. DİYAGRAM (Per-Type Submenus: New / Import / Export + Direction & Templates) */}
             <div className="relative">
               <button
                 type="button"
@@ -982,16 +1105,20 @@ export function TopBar({
                   aria-label={TOP_BAR_LABELS.menus.diagram}
                   className="absolute top-full left-0 z-40 mt-1.5 w-64 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
                 >
-                  <SubMenuItem label={TOP_BAR_LABELS.diagram.type}>
+                  <SubMenuItem
+                    label={TOP_BAR_LABELS.diagram.type}
+                    disabled={!hasActiveProject}
+                  >
+                    <SubMenuItem label={TOP_BAR_LABELS.diagram.flowchart}>
+                      {renderDiagramTypeActions('flowchart', 'Alt+Shift+F')}
+                    </SubMenuItem>
+                    <SubMenuItem label={TOP_BAR_LABELS.diagram.sequence}>
+                      {renderDiagramTypeActions('sequence', 'Alt+Shift+S')}
+                    </SubMenuItem>
                     <MenuItem
-                      label={TOP_BAR_LABELS.diagram.flowchart}
-                      checked={diagramType === 'flowchart'}
-                      onClick={() => handleDiagramTypeClick('flowchart')}
-                    />
-                    <MenuItem
-                      label={TOP_BAR_LABELS.diagram.sequence}
-                      checked={diagramType === 'sequence'}
-                      onClick={() => handleDiagramTypeClick('sequence')}
+                      label={TOP_BAR_LABELS.diagram.classDiagram}
+                      disabled
+                      onClick={() => {}}
                     />
                   </SubMenuItem>
 
@@ -1120,7 +1247,6 @@ export function TopBar({
 
                   <MenuSeparator />
 
-                  {/* GRID SUBMENU (Visible + Color + Thickness) */}
                   <SubMenuItem label={TOP_BAR_LABELS.view.gridMenu}>
                     <MenuItem
                       label={TOP_BAR_LABELS.view.gridVisible}
@@ -1361,20 +1487,22 @@ export function TopBar({
           </nav>
         </div>
 
-        {/* CENTER: Active document title + Diagram type badge */}
-        <div className="flex min-w-0 items-center gap-2">
-          {isEditingTitle ? (
+        {/* CENTER: Project / Active Diagram Title + Quick Project Diagram Switcher */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          {editingTarget !== null ? (
             <div className="flex min-w-0 items-center gap-1">
               <input
                 ref={titleInputRef}
                 type="text"
                 value={titleDraft}
                 maxLength={120}
-                aria-label="Diagram title"
+                aria-label={
+                  editingTarget === 'project' ? 'Proje adı' : 'Diyagram adı'
+                }
                 onChange={(event) => setTitleDraft(event.target.value)}
                 onBlur={commitTitleEdit}
                 onKeyDown={handleTitleKeyDown}
-                className="h-7 w-44 min-w-0 rounded-md border border-sky-500 bg-slate-950 px-2 text-xs font-medium text-slate-100 outline-none sm:w-52"
+                className="h-7 w-48 min-w-0 rounded-md border border-sky-500 bg-slate-950 px-2 text-xs font-medium text-slate-100 outline-none sm:w-56"
               />
               <button
                 type="button"
@@ -1389,19 +1517,34 @@ export function TopBar({
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={startTitleEdit}
-              title={TOP_BAR_LABELS.quick.renameTooltip}
-              aria-label={`Yeniden adlandır: ${title}`}
-              className="group flex h-7 max-w-48 min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-xs font-medium text-slate-200 transition hover:bg-slate-800/80 focus-visible:outline-2 focus-visible:outline-sky-500"
-            >
-              <span className="truncate">{title}</span>
-              <Pencil className="h-3 w-3 shrink-0 text-slate-500 opacity-0 transition group-hover:opacity-100" />
-            </button>
+            <div className="flex min-w-0 items-center gap-1 text-xs">
+              {activeProject && (
+                <>
+                  <button
+                    type="button"
+                    onClick={startProjectTitleEdit}
+                    title="Proje adını değiştir"
+                    className="hidden max-w-32 truncate rounded px-1.5 py-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200 md:inline-block"
+                  >
+                    {activeProject.title}
+                  </button>
+                  <span className="hidden text-slate-600 md:inline">/</span>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={startDiagramTitleEdit}
+                title={TOP_BAR_LABELS.quick.renameTooltip}
+                aria-label={`Yeniden adlandır: ${title}`}
+                className="group flex h-7 max-w-44 min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-xs font-medium text-slate-200 transition hover:bg-slate-800/80"
+              >
+                <span className="truncate">{title}</span>
+                <Pencil className="h-3 w-3 shrink-0 text-slate-500 opacity-0 transition group-hover:opacity-100" />
+              </button>
+            </div>
           )}
 
-          {/* Compact diagram type badge */}
+          {/* Compact active diagram badge & project diagram quick-switcher */}
           <div className="relative shrink-0">
             <button
               type="button"
@@ -1427,21 +1570,36 @@ export function TopBar({
               <ChevronDown className="h-3 w-3 opacity-75" />
             </button>
 
-            {openMenu === 'quick-type' && (
+            {openMenu === 'quick-type' && activeProject && (
               <div
                 role="menu"
-                aria-label={TOP_BAR_LABELS.diagram.type}
-                className="absolute top-full left-1/2 z-40 mt-1.5 w-44 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
+                aria-label="Proje diyagramları"
+                className="absolute top-full left-1/2 z-40 mt-1.5 w-56 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
               >
+                <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                  Projedeki Diyagramlar
+                </div>
+                <div className="max-h-52 space-y-0.5 overflow-y-auto">
+                  {activeProject.diagrams.map((d) => (
+                    <MenuItem
+                      key={d.id}
+                      label={`${d.title} (${d.diagramType})`}
+                      checked={d.id === activeProject.activeDiagramId}
+                      onClick={() => {
+                        setOpenMenu(null);
+                        selectDiagram(d.id);
+                      }}
+                    />
+                  ))}
+                </div>
+                <MenuSeparator />
                 <MenuItem
-                  label={TOP_BAR_LABELS.diagram.flowchart}
-                  checked={diagramType === 'flowchart'}
-                  onClick={() => handleDiagramTypeClick('flowchart')}
+                  label="+ Yeni Flowchart"
+                  onClick={() => handleAddDiagram('flowchart')}
                 />
                 <MenuItem
-                  label={TOP_BAR_LABELS.diagram.sequence}
-                  checked={diagramType === 'sequence'}
-                  onClick={() => handleDiagramTypeClick('sequence')}
+                  label="+ Yeni Sequence"
+                  onClick={() => handleAddDiagram('sequence')}
                 />
               </div>
             )}

@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
+import { useProjectStore } from '@/app/store/useProjectStore';
 import { defaultAdapterRegistry, extractMetadata } from '@/core/adapters';
 import {
   copyLlmPromptTemplate,
@@ -306,7 +307,13 @@ export function ImportAIModal({
       themeId: currentThemeId,
       theme: undefined,
     };
-    importAIPayload(sanitizedPayload, 'system');
+    const projectState = useProjectStore.getState();
+    if (projectState.activeProject) {
+      projectState.importDiagramIntoProject(sanitizedPayload);
+      setImportModalOpen(false);
+    } else {
+      importAIPayload(sanitizedPayload, 'system');
+    }
     setRawInput('');
     setFileError(null);
   };

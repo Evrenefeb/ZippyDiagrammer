@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useMemo, type CSSProperties } from 'react';
 import { configureDiagramStore, useDiagramStore } from '@/app/store';
+import { useProjectStore } from '@/app/store/useProjectStore';
 import { renderMermaidWithAnnotations } from '@/components/canvas/mermaidRenderer';
 import { PlaybackDock } from '@/components/controls/PlaybackDock';
 import { SyntaxErrorBanner } from '@/components/controls/SyntaxErrorBanner';
 import { FlowchartWorkspace } from '@/components/flowchart';
-import { AppShell, type ExportFormat } from '@/components/layout';
+import {
+  AppShell,
+  type ExportFormat,
+  type ProjectExportFormat,
+} from '@/components/layout';
 import { ImportAIModal } from '@/components/modals/ImportAIModal';
 import { SequenceWorkspace } from '@/components/sequence';
 import { CodeEditorPanel } from '@/components/sidebar/CodeEditorPanel';
 import { MermaidPreviewPanel } from '@/components/sidebar/MermaidPreviewPanel';
+import { ProjectPanel } from '@/components/sidebar/ProjectPanel';
 import { SimulationPanel } from '@/components/sidebar/SimulationPanel';
 import { defaultAdapterRegistry } from '@/core/adapters';
 import { CANVAS_SCOPE_CLASS } from '@/core/contracts';
@@ -17,8 +23,11 @@ import {
   exportDiagramToJson,
 } from '@/core/export/jsonExporter';
 import { exportDiagramToMarkdown } from '@/core/export/mdExporter';
+import {
+  exportProjectToJson,
+  exportProjectToMarkdown,
+} from '@/core/export/projectExporter';
 import { exportDiagramToSvg } from '@/core/export/svgExporter';
-import type { DiagramType } from '@/core/schema';
 import {
   BrowserFileTransferService,
   LocalStorageAdapter,
@@ -47,10 +56,8 @@ export function App() {
   const activeThemeId = useDiagramStore((state) => state.activeThemeId);
   const initialize = useDiagramStore((state) => state.initialize);
   const setActiveThemeId = useDiagramStore((state) => state.setActiveThemeId);
-  const setDiagramType = useDiagramStore((state) => state.setDiagramType);
-  const setMermaidSource = useDiagramStore((state) => state.setMermaidSource);
-  const setSelectedElementId = useDiagramStore(
-    (state) => state.setSelectedElementId,
+  const initializeProjects = useProjectStore(
+    (state) => state.initializeProjects,
   );
 
   useEffect(() => {
@@ -66,8 +73,9 @@ export function App() {
       } catch {
         // Fallback to store theme if localStorage is unavailable
       }
+      initializeProjects();
     })();
-  }, [initialize, setActiveThemeId]);
+  }, [initialize, initializeProjects, setActiveThemeId]);
 
   const isDark = activeThemeId === 'dark-neon';
 
@@ -81,23 +89,26 @@ export function App() {
     [activeTheme.tokens],
   );
 
-  const handleDiagramTypeSelect = useCallback(
-    (nextType: DiagramType) => {
-      const currentSource = useDiagramStore.getState().mermaidSource;
-      const detected = defaultAdapterRegistry.detect(currentSource);
-      const targetAdapter = defaultAdapterRegistry.get(nextType);
+  const handleExportProject = useCallback((format: ProjectExportFormat) => {
+    const project = useProjectStore.getState().getExportableActiveProject();
+    if (!project) {
+      return;
+    }
+    const fileTransfer = new BrowserFileTransferService();
+    if (format === 'project-json') {
+      const jsonString = exportProjectToJson(project);
+      fileTransfer.downloadFile({
+        filename: sanitizeFilename(`${project.title}-project`, '.json'),
+        content: jsonString,
+        mimeType: MIME_TYPE_JSON,
+      });
+      return;
+    }
+    const md = exportProjectToMarkdown(project);
+    fileTransfer.downloadMarkdown(md, `${project.title}-project`);
+  }, []);
 
-      setSelectedElementId(null);
-      setDiagramType(nextType, 'system');
-
-      if (targetAdapter && (!detected || detected.type !== nextType)) {
-        setMermaidSource(targetAdapter.defaultTemplate, 'system');
-      }
-    },
-    [setDiagramType, setMermaidSource, setSelectedElementId],
-  );
-
-  const handleExport = useCallback(
+  const handleExportDiagram = useCallback(
     (format: ExportFormat) => {
       const doc = useDiagramStore.getState().toDocument();
       const fileTransfer = new BrowserFileTransferService();
@@ -139,7 +150,6 @@ export function App() {
             return;
           }
 
-          // Flowchart (React Flow) mode: render clean annotated Mermaid SVG off-screen for standalone export
           const rendered = await renderMermaidWithAnnotations(
             doc.mermaidSource,
             doc.diagramType,
@@ -183,10 +193,11 @@ export function App() {
     <>
       <AppShell
         topBarProps={{
-          onDiagramTypeSelect: handleDiagramTypeSelect,
-          onExport: handleExport,
+          onExport: handleExportDiagram,
+          onExportProject: handleExportProject,
           onCopyPromptTemplate: handleCopyPromptTemplate,
         }}
+        projectPanel={<ProjectPanel />}
         simulationPanel={<SimulationPanel />}
         codePanel={<CodeEditorPanel />}
         previewPanel={

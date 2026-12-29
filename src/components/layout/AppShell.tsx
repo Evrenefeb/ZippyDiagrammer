@@ -6,7 +6,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { FolderKanban, PlayCircle } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
+import { useProjectStore } from '@/app/store/useProjectStore';
 import { TopBar, type TopBarProps } from './TopBar';
 import { subscribeTopBarCommands } from './menuCommands';
 
@@ -23,6 +25,7 @@ const SPLIT_MAX_RATIO = 0.8;
 const SPLIT_DEFAULT_RATIO = 0.5;
 
 export interface AppShellProps {
+  readonly projectPanel?: ReactNode;
   readonly simulationPanel?: ReactNode;
   readonly codePanel?: ReactNode;
   readonly previewPanel?: ReactNode;
@@ -45,6 +48,7 @@ function clamp(value: number, min: number, max: number): number {
  * - Right: Collapsible & resizable 50%–50% split container (`CodeEditorPanel` top, `MermaidPreviewPanel` bottom)
  */
 export function AppShell({
+  projectPanel,
   simulationPanel,
   codePanel,
   previewPanel,
@@ -56,6 +60,8 @@ export function AppShell({
 }: AppShellProps) {
   const activeThemeId = store((s) => s.activeThemeId);
   const isDark = activeThemeId === 'dark-neon';
+  const leftTab = useProjectStore((s) => s.leftTab);
+  const setLeftTab = useProjectStore((s) => s.setLeftTab);
 
   const [leftVisible, setLeftVisible] = useState(true);
   const [rightVisible, setRightVisible] = useState(true);
@@ -180,15 +186,52 @@ export function AppShell({
       <TopBar {...topBarProps} store={topBarProps?.store ?? store} />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* LEFT COLUMN: Simulation Sidebar */}
+        {/* LEFT COLUMN: [ Proje | Simülasyon ] Sidebar */}
         {leftVisible && (
           <>
             <aside
-              aria-label="Simülasyon paneli"
+              aria-label="Proje ve Simülasyon paneli"
               style={{ width: `${leftWidth}px` }}
-              className="flex min-h-0 shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r border-slate-800 bg-slate-900/95 text-slate-100"
+              className="flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-slate-800 bg-slate-900/95 text-slate-100"
             >
-              {simulationPanel}
+              <div
+                role="tablist"
+                aria-label="Sol panel sekmeleri"
+                className="grid shrink-0 grid-cols-2 border-b border-slate-800 bg-slate-900 px-1.5 pt-1.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={leftTab === 'project'}
+                  onClick={() => setLeftTab('project')}
+                  className={`flex items-center justify-center gap-1.5 rounded-t-md border-b-2 px-2 py-2 text-xs font-medium transition ${
+                    leftTab === 'project'
+                      ? 'border-sky-400 bg-slate-800/70 text-slate-100'
+                      : 'border-transparent text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
+                  }`}
+                >
+                  <FolderKanban className="h-3.5 w-3.5 shrink-0" />
+                  <span>Proje</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={leftTab === 'simulation'}
+                  onClick={() => setLeftTab('simulation')}
+                  className={`flex items-center justify-center gap-1.5 rounded-t-md border-b-2 px-2 py-2 text-xs font-medium transition ${
+                    leftTab === 'simulation'
+                      ? 'border-sky-400 bg-slate-800/70 text-slate-100'
+                      : 'border-transparent text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
+                  }`}
+                >
+                  <PlayCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>Simülasyon</span>
+                </button>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+                {leftTab === 'project' ? projectPanel : simulationPanel}
+              </div>
             </aside>
 
             <div
