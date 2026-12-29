@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "diag-fixture-flow",
+  "title": "Order Checkout Flow",
+  "workspaceMode": "structured",
+  "diagramType": "flowchart",
+  "mermaidSource": "flowchart TD\n  A[Start] --> B[Validate]\n  B --> C[Complete]",
+  "themeId": "clean-modern",
+  "animation": {
+    "autoRun": true,
+    "globalSpeed": 1,
+    "rules": [
+      {
+        "id": "anim-edge-ab",
+        "targetId": "flowchart:edge:A->B:0",
+        "effect": "flow",
+        "durationMs": 1200,
+        "delayMs": 0,
+        "iterationCount": "infinite",
+        "enabled": true
+      }
+    ]
+  },
+  "simulationSteps": [
+    {
+      "id": "sim-step-1",
+      "order": 0,
+      "targetId": "flowchart:node:A",
+      "effect": "highlight",
+      "durationMs": 1000,
+      "caption": "Kullanıcı siparişi başlatır"
+    },
+    {
+      "id": "sim-step-2",
+      "order": 1,
+      "targetId": "flowchart:edge:A->B:0",
+      "effect": "flow",
+      "durationMs": 1200,
+      "caption": "İstek doğrulama servisine iletilir"
+    },
+    {
+      "id": "sim-step-3",
+      "order": 2,
+      "targetId": "flowchart:node:C",
+      "effect": "glow",
+      "durationMs": 1000,
+      "caption": "Sipariş tamamlanır"
+    }
+  ],
+  "createdAt": "2026-04-01T10:00:00.000Z",
+  "updatedAt": "2026-04-01T10:05:00.000Z"
+}

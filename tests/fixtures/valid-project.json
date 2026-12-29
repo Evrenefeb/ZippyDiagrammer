@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "proj-fixture-1",
+  "title": "E-Commerce Architecture",
+  "activeDiagramId": "diag-flow-1",
+  "diagrams": [
+    {
+      "schemaVersion": "1.0.0",
+      "id": "diag-flow-1",
+      "title": "Checkout Flowchart",
+      "workspaceMode": "structured",
+      "diagramType": "flowchart",
+      "mermaidSource": "flowchart TD\n  A[Cart] --> B[Pay]",
+      "themeId": "clean-modern",
+      "animation": {
+        "autoRun": false,
+        "globalSpeed": 1,
+        "rules": [
+          {
+            "id": "rule-flow-1",
+            "targetId": "flowchart:edge:A->B:0",
+            "effect": "flow",
+            "durationMs": 1000,
+            "delayMs": 0,
+            "iterationCount": "infinite",
+            "enabled": true
+          }
+        ]
+      },
+      "simulationSteps": [
+        {
+          "id": "flow-sim-1",
+          "order": 0,
+          "targetId": "flowchart:node:A",
+          "effect": "highlight",
+          "durationMs": 1000,
+          "caption": "Sepet incelenir"
+        }
+      ],
+      "createdAt": "2026-04-01T10:00:00.000Z",
+      "updatedAt": "2026-04-01T10:00:00.000Z"
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "diag-seq-1",
+      "title": "Auth Sequence",
+      "workspaceMode": "structured",
+      "diagramType": "sequence",
+      "mermaidSource": "sequenceDiagram\n  participant Client\n  participant API\n  Client->>API: POST /login\n  API-->>Client: 200 OK",
+      "themeId": "dark-neon",
+      "animation": {
+        "autoRun": false,
+        "globalSpeed": 1,
+        "rules": []
+      },
+      "simulationSteps": [
+        {
+          "id": "seq-sim-1",
+          "order": 0,
+          "targetId": "sequence:msg:0:Client->API",
+          "effect": "flow",
+          "durationMs": 1200,
+          "caption": "Giriş isteği gönderilir"
+        },
+        {
+          "id": "seq-sim-2",
+          "order": 1,
+          "targetId": "sequence:msg:1:API->Client",
+          "effect": "highlight",
+          "durationMs": 1000,
+          "caption": "Başarılı yanıt döner"
+        }
+      ],
+      "createdAt": "2026-04-01T10:01:00.000Z",
+      "updatedAt": "2026-04-01T10:01:00.000Z"
+    }
+  ],
+  "layouts": {
+    "diag-flow-1": {
+      "edgeRouting": "step",
+      "nodes": {
+        "A": { "x": 100, "y": 40, "width": 160, "height": 56 },
+        "B": { "x": 100, "y": 200, "width": 160, "height": 56 }
+      },
+      "edgeHandles": {
+        "flowchart:edge:A->B:0": {
+          "sourceHandle": "bottom",
+          "targetHandle": "top"
+        }
+      }
+    }
+  },
+  "createdAt": "2026-04-01T10:00:00.000Z",
+  "updatedAt": "2026-04-01T10:05:00.000Z"
+}

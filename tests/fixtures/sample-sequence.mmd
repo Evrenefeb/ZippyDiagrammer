@@ -1,0 +1,8 @@
+sequenceDiagram
+  participant Client as Client App
+  participant API as API Gateway
+  participant DB as Database
+  Client->>API: POST /login
+  API->>DB: Query user
+  DB-->>API: User record
+  API-->>Client: 200 OK

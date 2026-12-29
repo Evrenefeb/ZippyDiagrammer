@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "9.9.9",
+  "diagramType": "unsupported-type",
+  "mermaidSource": "",
+  "simulationSteps": [
+    {
+      "id": "bad-step",
+      "order": -1,
+      "targetId": "",
+      "effect": "explode",
+      "durationMs": 10
+    }
+  ]
+}

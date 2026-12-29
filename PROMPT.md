@@ -20,11 +20,10 @@ Sen kıdemli bir Frontend ve Sistem Mimarı olarak **Zippy Diagrammer** adlı a�
 ### A. Diyagram Kapsamı & Modülerlik
 - **MVP:** `Flowchart` ve `Sequence` diyagramları.
 - **Eklenti Mimarisi:** Her diyagram türü ortak bir `DiagramAdapter` arayüzü üzerinden tanımlanmalı; ileride `Class`, `State`, `ER` gibi türler çekirdeği bozmadan eklenebilmeli.
-- **Freeform Modu (İleri Faz):** İleride ayrı dosya formatıyla çalışan **Excalidraw** tabanlı bir Freeform sekmesi eklenecek. Şu an MVP kapsamı dışındadır; ancak mimari bu ayrık yapıya uygun tutulmalıdır.
 
 ### B. Hibrit Arayüz (Code + Canvas)
 Üç bölgeli masaüstü odaklı çalışma alanı:
-1. **TopBar (`48px`):** Dosya seçici/yönetimi, diyagram tipi seçici (`Flowchart` / `Sequence`), `Undo/Redo` (`Ctrl+Z` / `Ctrl+Y`), `Export` menüsü ve ilerideki `Freeform` sekmesi için yer tutucu.
+1. **TopBar (`48px`):** Dosya seçici/yönetimi, diyagram tipi seçici (`Flowchart` / `Sequence`), `Undo/Redo` (`Ctrl+Z` / `Ctrl+Y`) ve `Export` menüsü.
 2. **Sol Sidebar (Resizable `320px–420px`, 3 Sekme):**
    - **Kod (`CodeEditorPanel.tsx`):** `CodeMirror 6` tabanlı canlı Mermaid editörü (~250ms debounce ile tuvale yansır). `%%` metadata yorumlarını gizleme/gösterme anahtarı bulunur.
    - **Simülasyon (`SimulationPanel.tsx`):** Sürükle-bırak ile sıralanabilen adım kartları (`data-zd-id` hedefi, efekt türü ve opsiyonel `caption`).
@@ -129,10 +128,6 @@ zippy-diagrammer/
   - `M5.1 [Dalga 5]`: Vitest & RTL test paketi (`schema`, `adapters`, `storage`, `history`, `engines`, bileşen testleri).
   - `M5.2 [Dalga 6]`: Playwright E2E testleri (E2E-01 Flowchart senkronizasyon, E2E-02 Hatalı syntax + `Ctrl+Z`, E2E-03 Simülasyon & caption, E2E-04 `Auto-Run`, E2E-05 `.theme.json` import/export, E2E-06 Export doğrulama, E2E-07 50+ düğüm performansı).
   - `M5.3 [Dalga 6]`: `docs/risk-register.md` ve performans/güvenlik denetimi.
-- **M6 — İleri Faz (Genişleme)**
-  - `M6.1`: Ayrık **Excalidraw** tabanlı Freeform sekmesi.
-  - `M6.2`: Yeni `DiagramAdapter` eklentileri (`Class`, `State`, `ER`).
-  - `M6.3`: Structured → Freeform aktarımı, Timeline ve URL paylaşımı.
 
 ---
 
