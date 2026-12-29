@@ -35,6 +35,7 @@ import {
   sanitizeSvgElement,
 } from './mermaidRenderer';
 import { usePanZoom } from './usePanZoom';
+import { subscribeTopBarCommands } from '@/components/layout/menuCommands';
 
 export interface CanvasWorkspaceProps {
   readonly store?: BoundDiagramStore;
@@ -262,6 +263,7 @@ export function CanvasWorkspace({
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [multiSelectedIds, setMultiSelectedIds] = useState<readonly string[]>([]);
   const [marqueeBox, setMarqueeBox] = useState<MarqueeRect | null>(null);
+  const [showGrid, setShowGrid] = useState(true);
 
   const didMarqueeRef = useRef(false);
   const marqueeDragRef = useRef<{
@@ -760,12 +762,27 @@ export function CanvasWorkspace({
     .filter(Boolean)
     .join(' ');
 
+  // Subscribe to Top Bar commands (`Görünüm` menu: Zoom, Fit, Toggle Grid)
+  useEffect(() => {
+    return subscribeTopBarCommands((command) => {
+      if (command.type === 'zoom-in') {
+        zoomIn();
+      } else if (command.type === 'zoom-out') {
+        zoomOut();
+      } else if (command.type === 'fit-view') {
+        handleFitToView();
+      } else if (command.type === 'toggle-grid') {
+        setShowGrid((prev) => !prev);
+      }
+    });
+  }, [handleFitToView, zoomIn, zoomOut]);
+
   return (
     <div
       ref={viewportRef}
       data-testid="canvas-workspace"
       className={rootClassName}
-      style={style}
+      style={showGrid ? style : { ...style, backgroundImage: 'none' }}
       onClick={handleCanvasClick}
       onPointerDown={handleViewportPointerDown}
       onPointerMove={handleViewportPointerMove}

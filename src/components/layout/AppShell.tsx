@@ -11,6 +11,7 @@ import { Code2, Palette, PlayCircle } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
 import type { SidebarTab } from '@/core/contracts';
 import { TopBar, type TopBarProps } from './TopBar';
+import { subscribeTopBarCommands } from './menuCommands';
 
 const SIDEBAR_MIN_WIDTH = 320;
 const SIDEBAR_MAX_WIDTH = 420;
@@ -82,7 +83,16 @@ export function AppShell({
   const setSidebarTab = store((s) => s.setSidebarTab);
 
   const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT_WIDTH);
+  const [sidebarVisible, setSidebarVisible] = useState(true);
   const [isResizing, setIsResizing] = useState(false);
+
+  useEffect(() => {
+    return subscribeTopBarCommands((command) => {
+      if (command.type === 'toggle-sidebar') {
+        setSidebarVisible((prev) => !prev);
+      }
+    });
+  }, []);
 
   const dragStateRef = useRef<{
     readonly startX: number;
@@ -193,74 +203,78 @@ export function AppShell({
       <TopBar {...topBarProps} store={topBarProps?.store ?? store} />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Left resizable sidebar */}
-        <aside
-          aria-label="Workspace sidebar"
-          style={{ width: `${sidebarWidth}px` }}
-          className="flex min-h-0 shrink-0 flex-col border-r border-slate-800 bg-slate-900/90"
-        >
-          <div
-            role="tablist"
-            aria-label="Sidebar panels"
-            className="grid shrink-0 grid-cols-3 border-b border-slate-800 bg-slate-900 px-1.5 pt-1.5"
-          >
-            {SIDEBAR_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = sidebarTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  id={`zd-sidebar-tab-${tab.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-controls={`zd-sidebar-panel-${tab.id}`}
-                  onClick={() => setSidebarTab(tab.id)}
-                  className={`flex items-center justify-center gap-1.5 rounded-t-md border-b-2 px-2 py-2 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-500 ${
-                    isActive
-                      ? 'border-sky-400 bg-slate-800/70 text-slate-100'
-                      : 'border-transparent text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        {sidebarVisible && (
+          <>
+            {/* Left resizable sidebar */}
+            <aside
+              aria-label="Workspace sidebar"
+              style={{ width: `${sidebarWidth}px` }}
+              className="flex min-h-0 shrink-0 flex-col border-r border-slate-800 bg-slate-900/90"
+            >
+              <div
+                role="tablist"
+                aria-label="Sidebar panels"
+                className="grid shrink-0 grid-cols-3 border-b border-slate-800 bg-slate-900 px-1.5 pt-1.5"
+              >
+                {SIDEBAR_TABS.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = sidebarTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      id={`zd-sidebar-tab-${tab.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-controls={`zd-sidebar-panel-${tab.id}`}
+                      onClick={() => setSidebarTab(tab.id)}
+                      className={`flex items-center justify-center gap-1.5 rounded-t-md border-b-2 px-2 py-2 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-500 ${
+                        isActive
+                          ? 'border-sky-400 bg-slate-800/70 text-slate-100'
+                          : 'border-transparent text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-          <div
-            id={`zd-sidebar-panel-${sidebarTab}`}
-            role="tabpanel"
-            aria-labelledby={`zd-sidebar-tab-${sidebarTab}`}
-            className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
-          >
-            {activePanelContent}
-          </div>
-        </aside>
+              <div
+                id={`zd-sidebar-panel-${sidebarTab}`}
+                role="tabpanel"
+                aria-labelledby={`zd-sidebar-tab-${sidebarTab}`}
+                className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+              >
+                {activePanelContent}
+              </div>
+            </aside>
 
-        {/* Pointer-drag & keyboard-accessible resize handle */}
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize sidebar"
-          aria-valuemin={SIDEBAR_MIN_WIDTH}
-          aria-valuemax={SIDEBAR_MAX_WIDTH}
-          aria-valuenow={sidebarWidth}
-          tabIndex={0}
-          onPointerDown={handleResizePointerDown}
-          onKeyDown={handleResizeKeyDown}
-          className="group relative z-10 -ml-px flex w-1.5 shrink-0 cursor-col-resize items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-        >
-          <span
-            aria-hidden="true"
-            className={`h-full w-px transition-colors ${
-              isResizing
-                ? 'bg-sky-400'
-                : 'bg-transparent group-hover:bg-sky-500/70 group-focus-visible:bg-sky-400'
-            }`}
-          />
-        </div>
+            {/* Pointer-drag & keyboard-accessible resize handle */}
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize sidebar"
+              aria-valuemin={SIDEBAR_MIN_WIDTH}
+              aria-valuemax={SIDEBAR_MAX_WIDTH}
+              aria-valuenow={sidebarWidth}
+              tabIndex={0}
+              onPointerDown={handleResizePointerDown}
+              onKeyDown={handleResizeKeyDown}
+              className="group relative z-10 -ml-px flex w-1.5 shrink-0 cursor-col-resize items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-full w-px transition-colors ${
+                  isResizing
+                    ? 'bg-sky-400'
+                    : 'bg-transparent group-hover:bg-sky-500/70 group-focus-visible:bg-sky-400'
+                }`}
+              />
+            </div>
+          </>
+        )}
 
         {/* Right primary canvas region */}
         <main className="relative min-w-0 flex-1 overflow-hidden bg-slate-950">

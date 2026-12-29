@@ -19,6 +19,7 @@ import {
 } from '@/core/contracts';
 import { defaultAnimatorEngine } from '@/engine/animator';
 import { defaultSimulatorEngine } from '@/engine/simulator';
+import { subscribeTopBarCommands } from '@/components/layout/menuCommands';
 
 export interface PlaybackDockProps {
   readonly store?: BoundDiagramStore;
@@ -70,6 +71,44 @@ export function PlaybackDock({
       unsubSimulator();
     };
   }, [animator, simulator]);
+
+  // Listen for Top Bar playback commands (`Oynat` menu & shortcuts)
+  useEffect(() => {
+    return subscribeTopBarCommands((command) => {
+      const mode = store.getState().playbackMode;
+      if (command.type === 'playback-toggle') {
+        if (mode === 'simulation') {
+          const simState = simulator.getState();
+          if (simState.status === 'playing') {
+            simulator.pause();
+          } else {
+            simulator.play();
+          }
+        } else {
+          const animState = animator.getState();
+          if (animState.status === 'running') {
+            animator.stop();
+          } else {
+            animator.run();
+          }
+        }
+      } else if (command.type === 'playback-reset') {
+        if (mode === 'simulation') {
+          simulator.reset();
+        } else {
+          animator.stop();
+        }
+      } else if (command.type === 'playback-prev') {
+        if (mode === 'simulation') {
+          simulator.prev();
+        }
+      } else if (command.type === 'playback-next') {
+        if (mode === 'simulation') {
+          simulator.next();
+        }
+      }
+    });
+  }, [animator, simulator, store]);
 
   // Attach engines to explicit `svgRoot` prop OR live `.zd-canvas-scope svg` element
   useEffect(() => {

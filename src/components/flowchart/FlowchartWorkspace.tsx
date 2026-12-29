@@ -58,6 +58,7 @@ import {
   type StoredNodeLayout,
 } from './layoutStorage';
 import { SubgraphNode, type SubgraphRfNode } from './SubgraphNode';
+import { subscribeTopBarCommands } from '@/components/layout/menuCommands';
 
 export interface FlowchartWorkspaceProps {
   readonly store?: BoundDiagramStore;
@@ -127,7 +128,7 @@ function FlowchartCanvasInner({
   const addSimulationStep = store((s) => s.addSimulationStep);
   const setSelectedElementId = store((s) => s.setSelectedElementId);
 
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const { screenToFlowPosition, fitView, zoomIn, zoomOut } = useReactFlow();
 
   const model = useMemo(
     () => parseFlowchartModel(mermaidSource),
@@ -163,6 +164,8 @@ function FlowchartCanvasInner({
     useState<PalettePlaceTarget | null>(null);
   const [clipboard, setClipboard] = useState<ClipboardPayload | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
+  const [showGrid, setShowGrid] = useState(true);
+  const [layoutVersion, setLayoutVersion] = useState(0);
 
   // Debounced sync of `parsedDiagram` into global store so SimulationPanel stays up to date without blocking edits
   useEffect(() => {
@@ -384,10 +387,53 @@ function FlowchartCanvasInner({
     handleRenameEdge,
     handleRenameNode,
     handleRenameSubgraph,
+    layoutVersion,
     model,
     setRfEdges,
     setRfNodes,
   ]);
+
+  // Listen to Top Bar commands (`Düzenle`, `Diyagram`, `Görünüm`)
+  useEffect(() => {
+    return subscribeTopBarCommands((command) => {
+      if (command.type === 'zoom-in') {
+        void zoomIn({ duration: 200 });
+      } else if (command.type === 'zoom-out') {
+        void zoomOut({ duration: 200 });
+      } else if (command.type === 'fit-view') {
+        void fitView({ padding: 0.25, duration: 250 });
+      } else if (command.type === 'toggle-grid') {
+        setShowGrid((prev) => !prev);
+      } else if (command.type === 'auto-layout') {
+        layoutRef.current = {
+          ...layoutRef.current,
+          nodes: {},
+          edgeHandles: {},
+        };
+        saveFlowchartLayout(documentIdRef.current, layoutRef.current);
+        forceLayoutSyncRef.current = true;
+        setLayoutVersion((v) => v + 1);
+        window.setTimeout(() => {
+          void fitView({ padding: 0.25, duration: 250 });
+        }, 60);
+      } else if (command.type === 'set-direction') {
+        layoutRef.current = {
+          ...layoutRef.current,
+          nodes: {},
+          edgeHandles: {},
+        };
+        saveFlowchartLayout(documentIdRef.current, layoutRef.current);
+        forceLayoutSyncRef.current = true;
+        commitModel({
+          ...modelRef.current,
+          direction: command.direction,
+        });
+        window.setTimeout(() => {
+          void fitView({ padding: 0.25, duration: 250 });
+        }, 60);
+      }
+    });
+  }, [commitModel, fitView, zoomIn, zoomOut]);
 
   // Native 60 FPS React Flow change handlers: persist to localStorage ONLY when drag/resize finishes!
   const handleNodesChange: OnNodesChange<AnyFlowRfNode> = useCallback(
@@ -1246,12 +1292,14 @@ function FlowchartCanvasInner({
         deleteKeyCode={null}
         proOptions={{ hideAttribution: true }}
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={20}
-          size={1.2}
-          color="color-mix(in srgb, var(--zd-node-border, #64748b) 28%, transparent)"
-        />
+        {showGrid && (
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={20}
+            size={1.2}
+            color="color-mix(in srgb, var(--zd-node-border, #64748b) 28%, transparent)"
+          />
+        )}
         <Controls position="top-right" />
         <MiniMap
           position="bottom-right"
