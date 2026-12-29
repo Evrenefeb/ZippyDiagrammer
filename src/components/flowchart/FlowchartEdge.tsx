@@ -29,11 +29,12 @@ export type FlowchartRfEdge = Edge<FlowchartEdgeData, 'flowchartEdge'>;
 function getMarkerUrl(
   arrow: FlowchartArrowhead,
   position: 'start' | 'end',
+  selected?: boolean,
 ): string | undefined {
   if (arrow === 'none') {
     return undefined;
   }
-  return `url(#zd-marker-${arrow}-${position})`;
+  return `url(#zd-marker-${arrow}-${position}${selected ? '-selected' : ''})`;
 }
 
 export const FlowchartEdge = memo(function FlowchartEdge({
@@ -135,8 +136,8 @@ export const FlowchartEdge = memo(function FlowchartEdge({
           strokeWidth={strokeWidth}
           strokeDasharray={strokeDasharray}
           strokeOpacity={strokeOpacity}
-          markerStart={getMarkerUrl(sourceArrow, 'start')}
-          markerEnd={getMarkerUrl(targetArrow, 'end')}
+          markerStart={getMarkerUrl(sourceArrow, 'start', selected)}
+          markerEnd={getMarkerUrl(targetArrow, 'end', selected)}
           className="transition-colors"
         />
       </g>

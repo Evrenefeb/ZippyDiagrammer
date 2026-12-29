@@ -13,9 +13,15 @@ export interface StoredNodeLayout {
   readonly height?: number;
 }
 
+export interface StoredEdgeHandles {
+  readonly sourceHandle?: string;
+  readonly targetHandle?: string;
+}
+
 export interface StoredFlowchartLayout {
   readonly edgeRouting: FlowchartEdgeRouting;
   readonly nodes: Record<string, StoredNodeLayout>;
+  readonly edgeHandles?: Record<string, StoredEdgeHandles>;
 }
 
 const STORAGE_PREFIX = 'zd:layout:';
@@ -23,16 +29,17 @@ const STORAGE_PREFIX = 'zd:layout:';
 const DEFAULT_LAYOUT: StoredFlowchartLayout = {
   edgeRouting: 'curved',
   nodes: {},
+  edgeHandles: {},
 };
 
 export function loadFlowchartLayout(documentId: string): StoredFlowchartLayout {
   if (typeof window === 'undefined' || !documentId) {
-    return { edgeRouting: 'curved', nodes: {} };
+    return { edgeRouting: 'curved', nodes: {}, edgeHandles: {} };
   }
   try {
     const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${documentId}`);
     if (!raw) {
-      return { edgeRouting: 'curved', nodes: {} };
+      return { edgeRouting: 'curved', nodes: {}, edgeHandles: {} };
     }
     const parsed = JSON.parse(raw) as Partial<StoredFlowchartLayout>;
     const edgeRouting: FlowchartEdgeRouting =
@@ -62,9 +69,24 @@ export function loadFlowchartLayout(documentId: string): StoredFlowchartLayout {
         }
       }
     }
-    return { edgeRouting, nodes };
+    const edgeHandles: Record<string, StoredEdgeHandles> = {};
+    if (parsed.edgeHandles && typeof parsed.edgeHandles === 'object') {
+      for (const [key, val] of Object.entries(parsed.edgeHandles)) {
+        if (val && typeof val === 'object') {
+          edgeHandles[key] = {
+            ...(typeof val.sourceHandle === 'string' && val.sourceHandle
+              ? { sourceHandle: val.sourceHandle }
+              : {}),
+            ...(typeof val.targetHandle === 'string' && val.targetHandle
+              ? { targetHandle: val.targetHandle }
+              : {}),
+          };
+        }
+      }
+    }
+    return { edgeRouting, nodes, edgeHandles };
   } catch {
-    return { ...DEFAULT_LAYOUT, nodes: {} };
+    return { ...DEFAULT_LAYOUT, nodes: {}, edgeHandles: {} };
   }
 }
 

@@ -26,10 +26,10 @@ const PORTS: ReadonlyArray<{
   { id: 'r', position: Position.Right, style: { right: 0, top: '50%' } },
   { id: 'b', position: Position.Bottom, style: { left: '50%', bottom: 0 } },
   { id: 'l', position: Position.Left, style: { left: 0, top: '50%' } },
-  { id: 'tl', position: Position.Top, style: { left: '14%', top: '8%' } },
-  { id: 'tr', position: Position.Top, style: { left: '86%', top: '8%' } },
-  { id: 'bl', position: Position.Bottom, style: { left: '14%', bottom: '8%' } },
-  { id: 'br', position: Position.Bottom, style: { left: '86%', bottom: '8%' } },
+  { id: 'tl', position: Position.Top, style: { left: '12%', top: 0 } },
+  { id: 'tr', position: Position.Top, style: { left: '88%', top: 0 } },
+  { id: 'bl', position: Position.Bottom, style: { left: '12%', bottom: 0 } },
+  { id: 'br', position: Position.Bottom, style: { left: '88%', bottom: 0 } },
 ];
 
 function renderShapeSvg(
@@ -261,22 +261,12 @@ export const FlowchartNode = memo(function FlowchartNode({
         )}
       </div>
 
-      {/* 8-Port Connection Handles (4 cardinal + 4 corner) */}
+      {/* 8-Port Connection Handles (Loose mode: single handle per port preserves exact drag direction & handle IDs) */}
       {PORTS.map((port) => (
         <Handle
-          key={`${port.id}-src`}
+          key={port.id}
           id={port.id}
           type="source"
-          position={port.position}
-          style={port.style}
-          className="!h-2.5 !w-2.5 !border-2 !border-sky-400 !bg-slate-950 opacity-0 transition-opacity group-hover:opacity-100"
-        />
-      ))}
-      {PORTS.map((port) => (
-        <Handle
-          key={`${port.id}-tgt`}
-          id={`${port.id}-target`}
-          type="target"
           position={port.position}
           style={port.style}
           className="!h-2.5 !w-2.5 !border-2 !border-sky-400 !bg-slate-950 opacity-0 transition-opacity group-hover:opacity-100"

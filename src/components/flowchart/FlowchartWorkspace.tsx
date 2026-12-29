@@ -10,6 +10,7 @@ import {
 import {
   Background,
   BackgroundVariant,
+  ConnectionMode,
   Controls,
   MiniMap,
   ReactFlow,
@@ -92,6 +93,24 @@ function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
     }
   }
   return true;
+}
+
+function getDefaultEdgeHandles(direction: FlowchartDirection): {
+  readonly sourceHandle: string;
+  readonly targetHandle: string;
+} {
+  switch (direction) {
+    case 'LR':
+      return { sourceHandle: 'r', targetHandle: 'l' };
+    case 'RL':
+      return { sourceHandle: 'l', targetHandle: 'r' };
+    case 'BT':
+      return { sourceHandle: 't', targetHandle: 'b' };
+    case 'TB':
+    case 'TD':
+    default:
+      return { sourceHandle: 'b', targetHandle: 't' };
+  }
 }
 
 function FlowchartCanvasInner({
@@ -334,13 +353,18 @@ function FlowchartCanvasInner({
 
     setRfEdges((prevEdges) => {
       const prevById = new Map(prevEdges.map((e) => [e.id, e]));
+      const defaults = getDefaultEdgeHandles(model.direction);
+      const savedHandles = layoutRef.current.edgeHandles ?? {};
       return model.edges.map((edge) => {
         const existing = prevById.get(edge.zdId);
+        const boundHandles = savedHandles[edge.zdId];
         return {
           ...(existing ?? {}),
           id: edge.zdId,
           source: edge.from,
           target: edge.to,
+          sourceHandle: boundHandles?.sourceHandle ?? defaults.sourceHandle,
+          targetHandle: boundHandles?.targetHandle ?? defaults.targetHandle,
           type: 'flowchartEdge',
           data: {
             zdId: edge.zdId,
@@ -475,6 +499,17 @@ function FlowchartCanvasInner({
         (e) => e.from === connection.source && e.to === connection.target,
       ).length;
       const zdId = `flowchart:edge:${connection.source}->${connection.target}:${existingCount}`;
+      const nextEdgeHandles = { ...(layoutRef.current.edgeHandles ?? {}) };
+      nextEdgeHandles[zdId] = {
+        ...(connection.sourceHandle ? { sourceHandle: connection.sourceHandle } : {}),
+        ...(connection.targetHandle ? { targetHandle: connection.targetHandle } : {}),
+      };
+      layoutRef.current = {
+        ...layoutRef.current,
+        edgeHandles: nextEdgeHandles,
+      };
+      saveFlowchartLayout(documentIdRef.current, layoutRef.current);
+
       const newEdge: FlowchartEdgeItem = {
         id: zdId,
         zdId,
@@ -915,6 +950,81 @@ function FlowchartCanvasInner({
               strokeWidth="2"
             />
           </marker>
+          {/* Selected-state accent markers */}
+          <marker
+            id="zd-marker-arrow-end-selected"
+            viewBox="0 0 12 12"
+            refX="10"
+            refY="6"
+            markerWidth="10"
+            markerHeight="10"
+            orient="auto"
+          >
+            <path d="M 1 1 L 11 6 L 1 11 z" fill="var(--zd-accent, #2563eb)" />
+          </marker>
+          <marker
+            id="zd-marker-arrow-start-selected"
+            viewBox="0 0 12 12"
+            refX="2"
+            refY="6"
+            markerWidth="10"
+            markerHeight="10"
+            orient="auto"
+          >
+            <path d="M 11 1 L 1 6 L 11 11 z" fill="var(--zd-accent, #2563eb)" />
+          </marker>
+          <marker
+            id="zd-marker-circle-end-selected"
+            viewBox="0 0 12 12"
+            refX="8"
+            refY="6"
+            markerWidth="9"
+            markerHeight="9"
+            orient="auto"
+          >
+            <circle cx="6" cy="6" r="4" fill="var(--zd-accent, #2563eb)" />
+          </marker>
+          <marker
+            id="zd-marker-circle-start-selected"
+            viewBox="0 0 12 12"
+            refX="4"
+            refY="6"
+            markerWidth="9"
+            markerHeight="9"
+            orient="auto"
+          >
+            <circle cx="6" cy="6" r="4" fill="var(--zd-accent, #2563eb)" />
+          </marker>
+          <marker
+            id="zd-marker-cross-end-selected"
+            viewBox="0 0 12 12"
+            refX="8"
+            refY="6"
+            markerWidth="10"
+            markerHeight="10"
+            orient="auto"
+          >
+            <path
+              d="M 2 2 L 10 10 M 10 2 L 2 10"
+              stroke="var(--zd-accent, #2563eb)"
+              strokeWidth="2"
+            />
+          </marker>
+          <marker
+            id="zd-marker-cross-start-selected"
+            viewBox="0 0 12 12"
+            refX="4"
+            refY="6"
+            markerWidth="10"
+            markerHeight="10"
+            orient="auto"
+          >
+            <path
+              d="M 2 2 L 10 10 M 10 2 L 2 10"
+              stroke="var(--zd-accent, #2563eb)"
+              strokeWidth="2"
+            />
+          </marker>
         </defs>
       </svg>
 
@@ -1007,27 +1117,66 @@ function FlowchartCanvasInner({
         onUpdateEdge={(edgeZdId, patch) =>
           commitModel({
             ...model,
-            edges: model.edges.map((e) =>
-              e.zdId === edgeZdId ? { ...e, ...patch } : e,
-            ),
+            edges: model.edges.map((e) => {
+              if (e.zdId !== edgeZdId) {
+                return e;
+              }
+              const next = { ...e, ...patch };
+              if (patch.lineStyle === 'open') {
+                return {
+                  ...next,
+                  sourceArrow: 'none',
+                  targetArrow: 'none',
+                };
+              }
+              return next;
+            }),
           })
         }
-        onReverseEdge={(edgeZdId) =>
+        onReverseEdge={(edgeZdId) => {
+          const targetEdge = model.edges.find((e) => e.zdId === edgeZdId);
+          if (!targetEdge) {
+            return;
+          }
+          const newFrom = targetEdge.to;
+          const newTo = targetEdge.from;
+          const existingCount = model.edges.filter(
+            (e) => e.zdId !== edgeZdId && e.from === newFrom && e.to === newTo,
+          ).length;
+          const newZdId = `flowchart:edge:${newFrom}->${newTo}:${existingCount}`;
+
+          // Swap bound handles so the arrow stays anchored to the same pinpoints
+          const savedHandles = { ...(layoutRef.current.edgeHandles ?? {}) };
+          const oldHandles = savedHandles[edgeZdId];
+          if (oldHandles) {
+            savedHandles[newZdId] = {
+              ...(oldHandles.targetHandle ? { sourceHandle: oldHandles.targetHandle } : {}),
+              ...(oldHandles.sourceHandle ? { targetHandle: oldHandles.sourceHandle } : {}),
+            };
+            delete savedHandles[edgeZdId];
+            layoutRef.current = {
+              ...layoutRef.current,
+              edgeHandles: savedHandles,
+            };
+            saveFlowchartLayout(documentIdRef.current, layoutRef.current);
+          }
+
           commitModel({
             ...model,
             edges: model.edges.map((e) =>
               e.zdId === edgeZdId
                 ? {
                     ...e,
-                    from: e.to,
-                    to: e.from,
-                    sourceArrow: e.targetArrow,
-                    targetArrow: e.sourceArrow,
+                    id: newZdId,
+                    zdId: newZdId,
+                    from: newFrom,
+                    to: newTo,
                   }
                 : e,
             ),
-          })
-        }
+          });
+          setSelectedEdgeIds([newZdId]);
+        }}
         onSelectConnected={handleSelectConnected}
         onGrowSelection={handleGrowSelection}
         onCopy={() => {
@@ -1088,6 +1237,7 @@ function FlowchartCanvasInner({
         onSelectionChange={handleSelectionChange}
         onConnect={handleConnect}
         onPaneClick={handlePaneClick}
+        connectionMode={ConnectionMode.Loose}
         fitView
         fitViewOptions={{ padding: 0.25 }}
         selectionOnDrag={!isSpacePressed && !pendingPlaceShape}

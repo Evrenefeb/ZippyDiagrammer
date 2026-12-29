@@ -97,7 +97,7 @@ const NODE_TOKEN_PATTERN =
   '([A-Za-z_][A-Za-z0-9_-]*)(?:\\(\\[([^\\]]*)\\]\\)|\\[\\[([^\\]]*)\\]\\]|\\[\\(([^)]*)\\)\\]|\\(\\(([^)]*)\\)\\)|\\{\\{([^}]*)\\}\\}|\\[\\/([^/\\]]*)\\/\\]|\\[([^\\]]*)\\]|\\(([^)]*)\\)|\\{([^}]*)\\})?';
 
 const EDGE_OP_PATTERN =
-  '(~~~|<-->|o--o|x--x|<-\\.->|<==>|o-\\.-o|x-\\.-x|o==o|x==x|--o|--x|-->|-\\.->|-\\.-o|-\\.-x|==>|==o|==x|---|\\.-\\.|===)';
+  '(~~~|[<ox]?--[>ox]|[<-]?-\\.-[>ox]?|[<ox]?-\\.-[>ox]|[ox]?==[>ox]|<==[>ox]?|---|===|-\\.-)';
 
 const EDGE_LINE_RE = new RegExp(
   `^${NODE_TOKEN_PATTERN}\\s*${EDGE_OP_PATTERN}(?:\\|([^|]*)\\|)?\\s*${NODE_TOKEN_PATTERN}$`,
@@ -198,7 +198,7 @@ export function encodeEdgeOperator(
   if (lineStyle === 'invisible') {
     return '~~~';
   }
-  if (lineStyle === 'open' && sourceArrow === 'none' && targetArrow === 'none') {
+  if (lineStyle === 'open') {
     return '---';
   }
 
@@ -220,9 +220,6 @@ export function encodeEdgeOperator(
           : '';
 
   if (lineStyle === 'dotted') {
-    if (!left && !right) {
-      return '-.-';
-    }
     return `${left}-.-${right}`;
   }
   if (lineStyle === 'thick') {
@@ -231,7 +228,7 @@ export function encodeEdgeOperator(
     }
     return `${left}==${right}`;
   }
-  // solid (or open with arrowheads)
+  // solid
   if (!left && !right) {
     return '---';
   }
