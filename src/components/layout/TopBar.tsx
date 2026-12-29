@@ -1,5 +1,4 @@
 import {
-  type ChangeEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useCallback,
@@ -12,14 +11,10 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Copy,
-  Download,
-  FileCode2,
-  FileJson,
-  FileText,
+  Moon,
   Pencil,
   Redo2,
-  Sparkles,
+  Sun,
   Trash2,
   Undo2,
   Workflow,
@@ -28,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
 import { defaultAdapterRegistry } from '@/core/adapters';
-import { ThemeDefinitionSchema, type DiagramType } from '@/core/schema';
+import type { DiagramType } from '@/core/schema';
 import {
   ConfirmActionDialog,
   HelpModals,
@@ -36,12 +31,18 @@ import {
   type HelpModalKind,
 } from './HelpModals';
 import {
+  DEFAULT_GRID_CONFIG,
   dispatchTopBarCommand,
+  loadGridConfig,
+  saveGridConfig,
   type FlowchartDirectionCommand,
+  type GridConfig,
 } from './menuCommands';
 import {
   DIAGRAM_TEMPLATE_PRESETS,
   FLOWCHART_DIRECTION_OPTIONS,
+  GRID_COLOR_PRESETS,
+  GRID_SIZE_PRESETS,
   TOP_BAR_LABELS,
   type DiagramTemplatePreset,
 } from './menuLabels';
@@ -49,13 +50,9 @@ import {
 export type ExportFormat = 'json' | 'md' | 'svg';
 
 export interface TopBarProps {
-  /** Optional custom callback invoked when the user clicks Flowchart or Sequence. */
   readonly onDiagramTypeSelect?: (type: DiagramType) => void;
-  /** Optional export handler invoked when an export format is selected. */
   readonly onExport?: (format: ExportFormat) => void;
-  /** Optional handler to copy the LLM prompt template to clipboard (`M4.1`). */
   readonly onCopyPromptTemplate?: () => void;
-  /** Optional bound Zustand store override (defaults to `useDiagramStore`). */
   readonly store?: BoundDiagramStore;
 }
 
@@ -67,33 +64,15 @@ type TopMenuKey =
   | 'run'
   | 'help'
   | 'quick-type'
-  | 'quick-export'
   | null;
 
 const EXPORT_OPTIONS: readonly {
   readonly format: ExportFormat;
   readonly label: string;
-  readonly description: string;
-  readonly icon: typeof FileJson;
 }[] = [
-  {
-    format: 'json',
-    label: TOP_BAR_LABELS.file.exportJson,
-    description: TOP_BAR_LABELS.file.exportJsonDesc,
-    icon: FileJson,
-  },
-  {
-    format: 'md',
-    label: TOP_BAR_LABELS.file.exportMd,
-    description: TOP_BAR_LABELS.file.exportMdDesc,
-    icon: FileText,
-  },
-  {
-    format: 'svg',
-    label: TOP_BAR_LABELS.file.exportSvg,
-    description: TOP_BAR_LABELS.file.exportSvgDesc,
-    icon: FileCode2,
-  },
+  { format: 'json', label: TOP_BAR_LABELS.file.exportJson },
+  { format: 'md', label: TOP_BAR_LABELS.file.exportMd },
+  { format: 'svg', label: TOP_BAR_LABELS.file.exportSvg },
 ];
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -120,6 +99,7 @@ interface MenuItemProps {
   readonly checked?: boolean;
   readonly disabled?: boolean;
   readonly danger?: boolean;
+  readonly swatchColor?: string;
   readonly onClick: () => void;
 }
 
@@ -129,6 +109,7 @@ function MenuItem({
   checked,
   disabled = false,
   danger = false,
+  swatchColor,
   onClick,
 }: MenuItemProps) {
   return (
@@ -146,6 +127,13 @@ function MenuItem({
       <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
         {checked && <Check className="h-3.5 w-3.5 text-sky-400" />}
       </span>
+      {swatchColor && (
+        <span
+          aria-hidden="true"
+          style={{ backgroundColor: swatchColor }}
+          className="h-3 w-3 shrink-0 rounded-full border border-slate-600"
+        />
+      )}
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {shortcut && (
         <span className="ml-3 shrink-0 font-mono text-[10px] text-slate-500">
@@ -211,7 +199,7 @@ function SubMenuItem({
  * Single-row hybrid desktop/studio Top Bar (`docs/top-bar-menu-tree.md`):
  * - Left: Logo + 6 native-style dropdown menus (Dosya, Düzenle, Diyagram, Görünüm, Oynat, Yardım)
  * - Center: Inline editable diagram title + compact diagram type selector
- * - Right: Quick Undo/Redo, AI Import, and Export dropdown
+ * - Right: Undo/Redo + Light/Dark mode toggle
  */
 export function TopBar({
   onDiagramTypeSelect,
@@ -226,8 +214,8 @@ export function TopBar({
   const savedDiagrams = store((s) => s.savedDiagrams);
   const selectedElementId = store((s) => s.selectedElementId);
   const hideMetadataComments = store((s) => s.hideMetadataComments);
-  const sidebarTab = store((s) => s.sidebarTab);
   const playbackMode = store((s) => s.playbackMode);
+  const activeThemeId = store((s) => s.activeThemeId);
   const animation = store((s) => s.animation);
   const simulationSteps = store((s) => s.simulationSteps);
   const canUndo = store((s) => s.canUndo);
@@ -239,13 +227,11 @@ export function TopBar({
   const applyCanvasMutation = store((s) => s.applyCanvasMutation);
   const setSelectedElementId = store((s) => s.setSelectedElementId);
   const setHideMetadataComments = store((s) => s.setHideMetadataComments);
-  const setSidebarTab = store((s) => s.setSidebarTab);
   const setPlaybackMode = store((s) => s.setPlaybackMode);
   const setAutoRun = store((s) => s.setAutoRun);
   const removeAnimationRule = store((s) => s.removeAnimationRule);
   const removeSimulationStep = store((s) => s.removeSimulationStep);
   const setImportModalOpen = store((s) => s.setImportModalOpen);
-  const upsertCustomTheme = store((s) => s.upsertCustomTheme);
   const setActiveThemeId = store((s) => s.setActiveThemeId);
   const createNewDiagram = store((s) => s.createNewDiagram);
   const openDiagram = store((s) => s.openDiagram);
@@ -254,12 +240,17 @@ export function TopBar({
   const undo = store((s) => s.undo);
   const redo = store((s) => s.redo);
 
+  const isDark = activeThemeId === 'dark-neon';
+
   const [openMenu, setOpenMenu] = useState<TopMenuKey>(null);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(title);
   const [isSaving, setIsSaving] = useState(false);
-  const [sidebarVisible, setSidebarVisible] = useState(true);
-  const [gridVisible, setGridVisible] = useState(true);
+  const [leftSidebarVisible, setLeftSidebarVisible] = useState(true);
+  const [rightSidebarVisible, setRightSidebarVisible] = useState(true);
+  const [gridConfig, setGridConfig] = useState<GridConfig>(() =>
+    loadGridConfig(),
+  );
   const [activeHelpModal, setActiveHelpModal] = useState<HelpModalKind>(null);
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmActionState | null>(
     null,
@@ -268,7 +259,6 @@ export function TopBar({
 
   const headerRef = useRef<HTMLElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
-  const themeFileInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -303,7 +293,6 @@ export function TopBar({
     }
   }, [isEditingTitle]);
 
-  // Close open dropdown menu on outside click or Escape.
   useEffect(() => {
     if (!openMenu) {
       return;
@@ -332,6 +321,28 @@ export function TopBar({
       window.removeEventListener('keydown', handleEscape);
     };
   }, [openMenu]);
+
+  const applyGridPatch = useCallback((patch: Partial<GridConfig>) => {
+    setGridConfig((prev) => {
+      const next: GridConfig = { ...prev, ...patch };
+      saveGridConfig(next);
+      dispatchTopBarCommand({ type: 'set-grid-config', config: next });
+      return next;
+    });
+  }, []);
+
+  const handleSetColorMode = useCallback(
+    (mode: 'light' | 'dark') => {
+      const nextThemeId = mode === 'dark' ? 'dark-neon' : 'clean-modern';
+      setActiveThemeId(nextThemeId, 'system');
+      try {
+        window.localStorage.setItem('zd:color-mode', mode);
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    [setActiveThemeId],
+  );
 
   const startTitleEdit = useCallback(() => {
     setOpenMenu(null);
@@ -446,16 +457,16 @@ export function TopBar({
     }
   }, [applyCanvasMutation, selectedElementId, setSelectedElementId]);
 
-  const handleToggleSidebar = useCallback(() => {
+  const handleToggleLeftSidebar = useCallback(() => {
     setOpenMenu(null);
-    setSidebarVisible((prev) => !prev);
-    dispatchTopBarCommand({ type: 'toggle-sidebar' });
+    setLeftSidebarVisible((prev) => !prev);
+    dispatchTopBarCommand({ type: 'toggle-left-sidebar' });
   }, []);
 
-  const handleToggleGrid = useCallback(() => {
+  const handleToggleRightSidebar = useCallback(() => {
     setOpenMenu(null);
-    setGridVisible((prev) => !prev);
-    dispatchTopBarCommand({ type: 'toggle-grid' });
+    setRightSidebarVisible((prev) => !prev);
+    dispatchTopBarCommand({ type: 'toggle-right-sidebar' });
   }, []);
 
   const handleFullscreen = useCallback(() => {
@@ -534,25 +545,6 @@ export function TopBar({
     });
   }, [deleteDiagram, documentId]);
 
-  const handleThemeFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) {
-      return;
-    }
-    try {
-      const rawText = await file.text();
-      const parsedJson: unknown = JSON.parse(rawText);
-      const validated = ThemeDefinitionSchema.parse(parsedJson);
-      await upsertCustomTheme(validated);
-      setActiveThemeId(validated.id, 'system');
-      setSidebarTab('theme');
-      showToast(TOP_BAR_LABELS.toasts.themeImported);
-    } catch {
-      showToast(TOP_BAR_LABELS.toasts.themeImportError);
-    }
-  };
-
   // Global conflict-free keyboard shortcuts (`docs/top-bar-menu-tree.md`)
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -562,28 +554,24 @@ export function TopBar({
         isEditableElement(event.target) ||
         isEditableElement(document.activeElement);
 
-      // Ctrl+S: Save (works globally)
       if (isMod && !event.altKey && !event.shiftKey && key === 's') {
         event.preventDefault();
         void handleSave();
         return;
       }
 
-      // Ctrl+B: Toggle Sidebar
       if (isMod && !event.altKey && !event.shiftKey && key === 'b') {
         event.preventDefault();
-        handleToggleSidebar();
+        handleToggleLeftSidebar();
         return;
       }
 
-      // Ctrl+/ : Open Keyboard Shortcuts modal
       if (isMod && !event.altKey && (event.key === '/' || event.code === 'Slash')) {
         event.preventDefault();
         setActiveHelpModal((prev) => (prev === 'shortcuts' ? null : 'shortcuts'));
         return;
       }
 
-      // Ctrl+= / Ctrl+- / Ctrl+0 : Canvas Zoom / Fit (Figma-style)
       if (isMod && !event.altKey && !event.shiftKey) {
         if (event.key === '=' || event.key === '+') {
           event.preventDefault();
@@ -602,7 +590,6 @@ export function TopBar({
         }
       }
 
-      // Alt+Shift+... (safe from DevTools & AltGr collisions)
       if (event.altKey && event.shiftKey && !isMod) {
         if (key === 'f') {
           event.preventDefault();
@@ -624,33 +611,17 @@ export function TopBar({
           handleCopyMermaid();
           return;
         }
-      }
-
-      // Alt+1 / Alt+2 / Alt+3: Switch Sidebar tabs
-      if (event.altKey && !event.shiftKey && !isMod) {
-        if (event.key === '1') {
+        if (key === 'b') {
           event.preventDefault();
-          setSidebarTab('code');
-          return;
-        }
-        if (event.key === '2') {
-          event.preventDefault();
-          setSidebarTab('simulation');
-          return;
-        }
-        if (event.key === '3') {
-          event.preventDefault();
-          setSidebarTab('theme');
+          handleToggleRightSidebar();
           return;
         }
       }
 
-      // Remaining shortcuts only fire when focus is outside editable inputs & CodeMirror
       if (editable) {
         return;
       }
 
-      // Undo / Redo
       if (isMod && !event.altKey) {
         const state = store.getState();
         if ((key === 'z' && event.shiftKey) || (key === 'y' && !event.shiftKey)) {
@@ -669,14 +640,12 @@ export function TopBar({
         }
       }
 
-      // F2: Rename diagram
       if (event.key === 'F2' && !isMod && !event.altKey && !event.shiftKey) {
         event.preventDefault();
         startTitleEdit();
         return;
       }
 
-      // Delete: Delete selected element
       if (event.key === 'Delete' && !isMod && !event.altKey && !event.shiftKey) {
         if (store.getState().selectedElementId) {
           event.preventDefault();
@@ -685,11 +654,12 @@ export function TopBar({
         return;
       }
 
-      // Playback shortcuts (Space / ArrowLeft / ArrowRight)
       if (!isMod && !event.altKey && !event.shiftKey) {
-        if (event.code === 'Space') {
-          event.preventDefault();
-          dispatchTopBarCommand({ type: 'playback-toggle' });
+        if (event.code === 'Space' && !event.repeat) {
+          if (store.getState().playbackMode === 'simulation') {
+            event.preventDefault();
+            dispatchTopBarCommand({ type: 'playback-toggle' });
+          }
           return;
         }
         if (event.key === 'ArrowLeft') {
@@ -715,9 +685,9 @@ export function TopBar({
     handleCreate,
     handleDeleteSelected,
     handleSave,
-    handleToggleSidebar,
+    handleToggleLeftSidebar,
+    handleToggleRightSidebar,
     setImportModalOpen,
-    setSidebarTab,
     startTitleEdit,
     store,
   ]);
@@ -753,15 +723,6 @@ export function TopBar({
         ref={headerRef}
         className="relative z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3 text-slate-100 select-none"
       >
-        {/* Hidden input for .theme.json import */}
-        <input
-          ref={themeFileInputRef}
-          type="file"
-          accept=".json,.theme.json"
-          className="hidden"
-          onChange={(e) => void handleThemeFileChange(e)}
-        />
-
         {/* LEFT: Brand icon + 6 native desktop menus */}
         <div className="flex shrink-0 items-center gap-1">
           <span
@@ -882,23 +843,14 @@ export function TopBar({
 
                   <MenuSeparator />
 
-                  <SubMenuItem label={TOP_BAR_LABELS.file.import}>
-                    <MenuItem
-                      label={TOP_BAR_LABELS.file.importAi}
-                      shortcut="Alt+Shift+I"
-                      onClick={() => {
-                        setOpenMenu(null);
-                        setImportModalOpen(true);
-                      }}
-                    />
-                    <MenuItem
-                      label={TOP_BAR_LABELS.file.importTheme}
-                      onClick={() => {
-                        setOpenMenu(null);
-                        themeFileInputRef.current?.click();
-                      }}
-                    />
-                  </SubMenuItem>
+                  <MenuItem
+                    label={TOP_BAR_LABELS.file.importAi}
+                    shortcut="Alt+Shift+I"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      setImportModalOpen(true);
+                    }}
+                  />
 
                   <SubMenuItem label={TOP_BAR_LABELS.file.export}>
                     {EXPORT_OPTIONS.map((opt) => (
@@ -1106,41 +1058,38 @@ export function TopBar({
                   className="absolute top-full left-0 z-40 mt-1.5 w-64 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
                 >
                   <MenuItem
-                    label={TOP_BAR_LABELS.view.toggleSidebar}
+                    label={TOP_BAR_LABELS.view.toggleLeftSidebar}
                     shortcut="Ctrl+B"
-                    checked={sidebarVisible}
-                    onClick={handleToggleSidebar}
+                    checked={leftSidebarVisible}
+                    onClick={handleToggleLeftSidebar}
+                  />
+                  <MenuItem
+                    label={TOP_BAR_LABELS.view.toggleRightSidebar}
+                    shortcut="Alt+Shift+B"
+                    checked={rightSidebarVisible}
+                    onClick={handleToggleRightSidebar}
                   />
 
                   <MenuSeparator />
 
-                  <MenuItem
-                    label={TOP_BAR_LABELS.view.codePanel}
-                    shortcut="Alt+1"
-                    checked={sidebarTab === 'code'}
-                    onClick={() => {
-                      setOpenMenu(null);
-                      setSidebarTab('code');
-                    }}
-                  />
-                  <MenuItem
-                    label={TOP_BAR_LABELS.view.simulationPanel}
-                    shortcut="Alt+2"
-                    checked={sidebarTab === 'simulation'}
-                    onClick={() => {
-                      setOpenMenu(null);
-                      setSidebarTab('simulation');
-                    }}
-                  />
-                  <MenuItem
-                    label={TOP_BAR_LABELS.view.themePanel}
-                    shortcut="Alt+3"
-                    checked={sidebarTab === 'theme'}
-                    onClick={() => {
-                      setOpenMenu(null);
-                      setSidebarTab('theme');
-                    }}
-                  />
+                  <SubMenuItem label={TOP_BAR_LABELS.view.appearance}>
+                    <MenuItem
+                      label={TOP_BAR_LABELS.view.lightMode}
+                      checked={!isDark}
+                      onClick={() => {
+                        setOpenMenu(null);
+                        handleSetColorMode('light');
+                      }}
+                    />
+                    <MenuItem
+                      label={TOP_BAR_LABELS.view.darkMode}
+                      checked={isDark}
+                      onClick={() => {
+                        setOpenMenu(null);
+                        handleSetColorMode('dark');
+                      }}
+                    />
+                  </SubMenuItem>
 
                   <MenuSeparator />
 
@@ -1171,11 +1120,88 @@ export function TopBar({
 
                   <MenuSeparator />
 
-                  <MenuItem
-                    label={TOP_BAR_LABELS.view.toggleGrid}
-                    checked={gridVisible}
-                    onClick={handleToggleGrid}
-                  />
+                  {/* GRID SUBMENU (Visible + Color + Thickness) */}
+                  <SubMenuItem label={TOP_BAR_LABELS.view.gridMenu}>
+                    <MenuItem
+                      label={TOP_BAR_LABELS.view.gridVisible}
+                      checked={gridConfig.visible}
+                      onClick={() =>
+                        applyGridPatch({ visible: !gridConfig.visible })
+                      }
+                    />
+
+                    <MenuSeparator />
+
+                    <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                      {TOP_BAR_LABELS.view.gridColorHeading}
+                    </div>
+                    {GRID_COLOR_PRESETS.map((preset) => {
+                      const isSelected =
+                        preset.colorMode === 'auto'
+                          ? gridConfig.colorMode === 'auto'
+                          : gridConfig.colorMode === 'custom' &&
+                            gridConfig.customColor.toLowerCase() ===
+                              preset.hex.toLowerCase();
+                      return (
+                        <MenuItem
+                          key={preset.id}
+                          label={preset.label}
+                          checked={isSelected}
+                          swatchColor={preset.hex}
+                          onClick={() =>
+                            applyGridPatch({
+                              visible: true,
+                              colorMode: preset.colorMode,
+                              customColor: preset.hex,
+                            })
+                          }
+                        />
+                      );
+                    })}
+
+                    <label className="mt-0.5 flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs text-slate-200 transition hover:bg-slate-800">
+                      <span className="pl-5">
+                        {TOP_BAR_LABELS.view.gridCustomColor}
+                      </span>
+                      <input
+                        type="color"
+                        value={gridConfig.customColor}
+                        aria-label={TOP_BAR_LABELS.view.gridCustomColor}
+                        onChange={(e) =>
+                          applyGridPatch({
+                            visible: true,
+                            colorMode: 'custom',
+                            customColor: e.target.value,
+                          })
+                        }
+                        className="h-5 w-7 cursor-pointer rounded border border-slate-700 bg-transparent p-0"
+                      />
+                    </label>
+
+                    <MenuSeparator />
+
+                    <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                      {TOP_BAR_LABELS.view.gridSizeHeading}
+                    </div>
+                    {GRID_SIZE_PRESETS.map((item) => (
+                      <MenuItem
+                        key={item.size}
+                        label={item.label}
+                        checked={Math.abs(gridConfig.size - item.size) < 0.15}
+                        onClick={() =>
+                          applyGridPatch({ visible: true, size: item.size })
+                        }
+                      />
+                    ))}
+
+                    <MenuSeparator />
+
+                    <MenuItem
+                      label={TOP_BAR_LABELS.view.gridReset}
+                      onClick={() => applyGridPatch(DEFAULT_GRID_CONFIG)}
+                    />
+                  </SubMenuItem>
+
                   <MenuItem
                     label={TOP_BAR_LABELS.view.showMetadata}
                     checked={!hideMetadataComments}
@@ -1375,7 +1401,7 @@ export function TopBar({
             </button>
           )}
 
-          {/* Compact diagram type badge (scalable for M6) */}
+          {/* Compact diagram type badge */}
           <div className="relative shrink-0">
             <button
               type="button"
@@ -1422,12 +1448,12 @@ export function TopBar({
           </div>
         </div>
 
-        {/* RIGHT: Quick Access (Undo/Redo, AI Import, Export) */}
+        {/* RIGHT: Toast + Undo/Redo + Light/Dark Toggle */}
         <div className="flex shrink-0 items-center gap-1.5">
           {toastMessage && (
             <span
               role="status"
-              className="hidden rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-1 text-[11px] font-medium text-emerald-200 xl:inline-flex"
+              className="hidden rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-1 text-[11px] font-medium text-emerald-200 lg:inline-flex"
             >
               {toastMessage}
             </span>
@@ -1458,86 +1484,26 @@ export function TopBar({
 
           <button
             type="button"
-            data-testid="open-import-ai-modal-btn"
-            onClick={() => {
-              setOpenMenu(null);
-              setImportModalOpen(true);
-            }}
-            title={`${TOP_BAR_LABELS.file.importAi} (Alt+Shift+I)`}
-            className="flex h-8 items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-950/50 px-2.5 text-xs font-medium text-indigo-200 transition hover:border-indigo-400/60 hover:bg-indigo-900/60"
+            data-testid="color-mode-toggle-btn"
+            onClick={() => handleSetColorMode(isDark ? 'light' : 'dark')}
+            title={
+              isDark
+                ? TOP_BAR_LABELS.quick.switchToLight
+                : TOP_BAR_LABELS.quick.switchToDark
+            }
+            aria-label={
+              isDark
+                ? TOP_BAR_LABELS.quick.switchToLight
+                : TOP_BAR_LABELS.quick.switchToDark
+            }
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-950/70 text-slate-300 transition hover:bg-slate-800 hover:text-white"
           >
-            <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
-            <span className="hidden md:inline">{TOP_BAR_LABELS.quick.aiImport}</span>
-          </button>
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => handleMenuTriggerClick('quick-export')}
-              aria-expanded={openMenu === 'quick-export'}
-              aria-haspopup="menu"
-              className="flex h-8 items-center gap-1.5 rounded-md border border-slate-700/80 bg-slate-800 px-2.5 text-xs font-medium text-slate-100 transition hover:border-slate-600 hover:bg-slate-700"
-            >
-              <Download className="h-3.5 w-3.5 text-sky-400" />
-              <span className="hidden sm:inline">{TOP_BAR_LABELS.quick.export}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-            </button>
-
-            {openMenu === 'quick-export' && (
-              <div
-                role="menu"
-                aria-label={TOP_BAR_LABELS.file.export}
-                className="absolute top-full right-0 z-40 mt-1.5 w-64 overflow-hidden rounded-lg border border-slate-700 bg-slate-900 shadow-xl shadow-black/60"
-              >
-                <div className="p-1.5">
-                  {EXPORT_OPTIONS.map((option) => {
-                    const Icon = option.icon;
-                    return (
-                      <button
-                        key={option.format}
-                        type="button"
-                        role="menuitem"
-                        disabled={!onExport}
-                        onClick={() => handleExportClick(option.format)}
-                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition hover:bg-slate-800 disabled:opacity-40"
-                      >
-                        <Icon className="h-4 w-4 shrink-0 text-slate-400" />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-medium text-slate-100">
-                            {option.label}
-                          </div>
-                          <div className="truncate text-[11px] text-slate-400">
-                            {option.description}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {onCopyPromptTemplate && (
-                  <div className="border-t border-slate-800 p-1.5">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={handleCopyPrompt}
-                      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition hover:bg-slate-800"
-                    >
-                      <Copy className="h-4 w-4 shrink-0 text-indigo-400" />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-medium text-indigo-200">
-                          {TOP_BAR_LABELS.file.copyPrompt}
-                        </div>
-                        <div className="truncate text-[11px] text-slate-400">
-                          {TOP_BAR_LABELS.file.copyPromptDesc}
-                        </div>
-                      </div>
-                    </button>
-                  </div>
-                )}
-              </div>
+            {isDark ? (
+              <Sun className="h-4 w-4 text-amber-300" />
+            ) : (
+              <Moon className="h-4 w-4 text-sky-300" />
             )}
-          </div>
+          </button>
         </div>
       </header>
 

@@ -1,11 +1,85 @@
 export type FlowchartDirectionCommand = 'TD' | 'LR' | 'BT' | 'RL';
 
+export interface GridConfig {
+  readonly visible: boolean;
+  /** `'auto'` adapts contrast to Light/Dark mode; `'custom'` uses `customColor`. */
+  readonly colorMode: 'auto' | 'custom';
+  readonly customColor: string;
+  /** Dot radius / size in px (`1` to `4`). */
+  readonly size: number;
+}
+
+export const DEFAULT_GRID_CONFIG: GridConfig = {
+  visible: true,
+  colorMode: 'auto',
+  customColor: '#64748b',
+  size: 1.6,
+};
+
+const GRID_STORAGE_KEY = 'zd:grid-settings';
+
+export function loadGridConfig(): GridConfig {
+  if (typeof window === 'undefined') {
+    return DEFAULT_GRID_CONFIG;
+  }
+  try {
+    const raw = window.localStorage.getItem(GRID_STORAGE_KEY);
+    if (!raw) {
+      return DEFAULT_GRID_CONFIG;
+    }
+    const parsed = JSON.parse(raw) as Partial<GridConfig>;
+    const visible =
+      typeof parsed.visible === 'boolean'
+        ? parsed.visible
+        : DEFAULT_GRID_CONFIG.visible;
+    const colorMode =
+      parsed.colorMode === 'custom' || parsed.colorMode === 'auto'
+        ? parsed.colorMode
+        : DEFAULT_GRID_CONFIG.colorMode;
+    const customColor =
+      typeof parsed.customColor === 'string' &&
+      /^#[0-9a-fA-F]{6}$/.test(parsed.customColor)
+        ? parsed.customColor
+        : DEFAULT_GRID_CONFIG.customColor;
+    const size =
+      typeof parsed.size === 'number' &&
+      Number.isFinite(parsed.size) &&
+      parsed.size >= 0.8 &&
+      parsed.size <= 4
+        ? parsed.size
+        : DEFAULT_GRID_CONFIG.size;
+
+    return { visible, colorMode, customColor, size };
+  } catch {
+    return DEFAULT_GRID_CONFIG;
+  }
+}
+
+export function saveGridConfig(config: GridConfig): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.setItem(GRID_STORAGE_KEY, JSON.stringify(config));
+  } catch {
+    // Ignore storage quota errors for UI preferences
+  }
+}
+
+export function resolveGridCssColor(config: GridConfig): string {
+  if (config.colorMode === 'custom') {
+    return config.customColor;
+  }
+  return 'color-mix(in srgb, var(--zd-node-border, #64748b) 45%, transparent)';
+}
+
 export type TopBarCommand =
-  | { readonly type: 'toggle-sidebar' }
+  | { readonly type: 'toggle-left-sidebar' }
+  | { readonly type: 'toggle-right-sidebar' }
   | { readonly type: 'zoom-in' }
   | { readonly type: 'zoom-out' }
   | { readonly type: 'fit-view' }
-  | { readonly type: 'toggle-grid' }
+  | { readonly type: 'set-grid-config'; readonly config: GridConfig }
   | { readonly type: 'auto-layout' }
   | { readonly type: 'set-direction'; readonly direction: FlowchartDirectionCommand }
   | { readonly type: 'playback-toggle' }

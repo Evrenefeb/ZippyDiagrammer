@@ -297,7 +297,16 @@ export function ImportAIModal({
     if (validation.state !== 'valid') {
       return;
     }
-    importAIPayload(validation.payload, 'system');
+    const currentThemeId =
+      store.getState().activeThemeId === 'dark-neon'
+        ? 'dark-neon'
+        : 'clean-modern';
+    const sanitizedPayload: AIImportPayload = {
+      ...validation.payload,
+      themeId: currentThemeId,
+      theme: undefined,
+    };
+    importAIPayload(sanitizedPayload, 'system');
     setRawInput('');
     setFileError(null);
   };
@@ -487,9 +496,6 @@ export function ImportAIModal({
               <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-emerald-300/90">
                 <span className="rounded bg-emerald-950/80 px-2 py-0.5">
                   {validation.summary.diagramType}
-                </span>
-                <span className="rounded bg-emerald-950/80 px-2 py-0.5">
-                  tema: {validation.summary.themeId}
                 </span>
                 <span className="rounded bg-emerald-950/80 px-2 py-0.5">
                   {validation.summary.animationRuleCount} efekt

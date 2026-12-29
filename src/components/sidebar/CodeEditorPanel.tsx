@@ -4,12 +4,9 @@ import { EditorView, type ViewUpdate } from '@codemirror/view';
 import {
   AlertCircle,
   CheckCircle2,
-  Code2,
   Eye,
   EyeOff,
   Loader2,
-  Moon,
-  Sun,
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
 import {
@@ -45,9 +42,6 @@ export function CodeEditorPanel({
     (state) => state.setHideMetadataComments,
   );
 
-  const [themeOverride, setThemeOverride] = useState<EditorThemeMode | null>(
-    null,
-  );
   const [isDirty, setIsDirty] = useState(false);
 
   const initialExtracted = extractMetadataBlock(mermaidSource);
@@ -60,7 +54,7 @@ export function CodeEditorPanel({
 
   const metadataCount = initialExtracted.metadataLines.length;
   const effectiveTheme: EditorThemeMode =
-    themeOverride ?? resolveDefaultEditorTheme(activeThemeId);
+    resolveDefaultEditorTheme(activeThemeId);
   const isDark = effectiveTheme === 'dark';
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -246,13 +240,6 @@ export function CodeEditorPanel({
     setHideMetadataComments(!hideMetadataComments);
   }, [commitCurrentDoc, hideMetadataComments, setHideMetadataComments]);
 
-  const handleToggleTheme = useCallback(() => {
-    setThemeOverride((prev) => {
-      const current = prev ?? resolveDefaultEditorTheme(activeThemeId);
-      return current === 'dark' ? 'light' : 'dark';
-    });
-  }, [activeThemeId]);
-
   const statusTone =
     syntaxError !== null
       ? isDark
@@ -267,17 +254,17 @@ export function CodeEditorPanel({
           : 'bg-emerald-50 text-emerald-700 border-emerald-200';
 
   const statusLabel =
-    syntaxError !== null ? 'Hata' : isDirty ? 'Yazılıyor...' : 'Senkron';
+    syntaxError !== null ? 'invalid' : isDirty ? 'syncing' : 'valid';
 
   return (
     <section
       aria-label="Mermaid kod editörü"
       data-editor-theme={effectiveTheme}
       className={[
-        'flex h-full min-h-0 flex-col overflow-hidden border-r',
+        'flex h-full min-h-0 flex-col overflow-hidden',
         isDark
-          ? 'border-slate-800 bg-[#0b1120] text-slate-200'
-          : 'border-slate-200 bg-white text-slate-800',
+          ? 'bg-[#0b1120] text-slate-200'
+          : 'bg-white text-slate-800',
         className,
       ]
         .filter(Boolean)
@@ -285,7 +272,7 @@ export function CodeEditorPanel({
     >
       <header
         className={[
-          'flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2',
+          'flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5 select-none',
           isDark
             ? 'border-slate-800 bg-slate-900/90'
             : 'border-slate-200 bg-slate-50',
@@ -294,12 +281,11 @@ export function CodeEditorPanel({
         <div className="flex min-w-0 items-center gap-2">
           <span
             className={[
-              'inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide',
-              isDark ? 'text-slate-100' : 'text-slate-800',
+              'text-[11px] font-semibold tracking-wider uppercase',
+              isDark ? 'text-slate-400' : 'text-slate-500',
             ].join(' ')}
           >
-            <Code2 className="h-3.5 w-3.5 text-sky-500" aria-hidden="true" />
-            <span>Mermaid</span>
+            Script
           </span>
 
           <span
@@ -378,29 +364,6 @@ export function CodeEditorPanel({
               >
                 {metadataCount}
               </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleTheme}
-            aria-label={
-              isDark ? 'Açık editör temasına geç' : 'Koyu editör temasına geç'
-            }
-            title={
-              isDark ? 'Açık editör teması' : 'Koyu editör teması'
-            }
-            className={[
-              'inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500',
-              isDark
-                ? 'border-slate-700 bg-slate-800/80 text-amber-300 hover:bg-slate-800'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100',
-            ].join(' ')}
-          >
-            {isDark ? (
-              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
         </div>

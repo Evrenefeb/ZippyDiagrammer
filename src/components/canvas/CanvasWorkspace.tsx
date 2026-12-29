@@ -35,7 +35,12 @@ import {
   sanitizeSvgElement,
 } from './mermaidRenderer';
 import { usePanZoom } from './usePanZoom';
-import { subscribeTopBarCommands } from '@/components/layout/menuCommands';
+import {
+  loadGridConfig,
+  resolveGridCssColor,
+  subscribeTopBarCommands,
+  type GridConfig,
+} from '@/components/layout/menuCommands';
 
 export interface CanvasWorkspaceProps {
   readonly store?: BoundDiagramStore;
@@ -263,7 +268,9 @@ export function CanvasWorkspace({
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [multiSelectedIds, setMultiSelectedIds] = useState<readonly string[]>([]);
   const [marqueeBox, setMarqueeBox] = useState<MarqueeRect | null>(null);
-  const [showGrid, setShowGrid] = useState(true);
+  const [gridConfig, setGridConfig] = useState<GridConfig>(() =>
+    loadGridConfig(),
+  );
 
   const didMarqueeRef = useRef(false);
   const marqueeDragRef = useRef<{
@@ -771,18 +778,29 @@ export function CanvasWorkspace({
         zoomOut();
       } else if (command.type === 'fit-view') {
         handleFitToView();
-      } else if (command.type === 'toggle-grid') {
-        setShowGrid((prev) => !prev);
+      } else if (command.type === 'set-grid-config') {
+        setGridConfig(command.config);
       }
     });
   }, [handleFitToView, zoomIn, zoomOut]);
+
+  const gridStyle: CSSProperties = gridConfig.visible
+    ? {
+        ...style,
+        backgroundImage: `radial-gradient(${resolveGridCssColor(gridConfig)} ${gridConfig.size}px, transparent ${gridConfig.size}px)`,
+        backgroundSize: '20px 20px',
+      }
+    : {
+        ...style,
+        backgroundImage: 'none',
+      };
 
   return (
     <div
       ref={viewportRef}
       data-testid="canvas-workspace"
       className={rootClassName}
-      style={showGrid ? style : { ...style, backgroundImage: 'none' }}
+      style={gridStyle}
       onClick={handleCanvasClick}
       onPointerDown={handleViewportPointerDown}
       onPointerMove={handleViewportPointerMove}

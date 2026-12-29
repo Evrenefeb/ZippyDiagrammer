@@ -1,6 +1,8 @@
-# Zippy Diagrammer — Top Bar Menü Ağacı (Tasarım Taslağı)
+# Zippy Diagrammer — Top Bar & 3 Kolonlu Stüdyo Yerleşimi
 
-Bu doküman, Zippy Diagrammer'ın **tek satır hibrit (VS Code / Figma tarzı)** üst menü çubuğu (`TopBar`) yapısını tanımlar. İleride eklenecek yeni diyagram tipleri (`M6`) ve `Locale` (i18n) desteği için referans olarak kullanılacaktır.
+Bu doküman, Zippy Diagrammer'ın **tek satır hibrit üst menü çubuğu (`TopBar`)** ve **LiveMermaid tarzı 3 kolonlu stüdyo yerleşimini** tanımlar.
+
+## 1. Top Bar Menü Ağacı
 
 ```text
 Zippy Diagrammer
@@ -16,9 +18,7 @@ Zippy Diagrammer
     │   │   ├── Kaydet                            (Ctrl+S)
     │   │   ├── Yeniden Adlandır                  (F2)
     │   │   ├── ──────────────────────
-    │   │   ├── İçe Aktar ▸
-    │   │   │   ├── AI JSON / Markdown İçe Aktar  (Alt+Shift+I)
-    │   │   │   └── Tema Dosyası (.theme.json)
+    │   │   ├── AI JSON / Markdown İçe Aktar      (Alt+Shift+I)
     │   │   ├── Dışa Aktar ▸
     │   │   │   ├── AI JSON (.json)
     │   │   │   ├── Markdown + Simülasyon (.md)
@@ -57,25 +57,31 @@ Zippy Diagrammer
     │   │       └── Varsayılan Şablona Sıfırla
     │   │
     │   ├── Görünüm
-    │   │   ├── Sol Paneli Göster / Gizle         (Ctrl+B)
+    │   │   ├── Sol Panel: Simülasyon             (Ctrl+B)
+    │   │   ├── Sağ Panel: Kod & Preview          (Alt+Shift+B)
     │   │   ├── ──────────────────────
-    │   │   ├── Kod Paneli                        (Alt+1)
-    │   │   ├── Simülasyon Paneli                 (Alt+2)
-    │   │   ├── Tema Paneli                       (Alt+3)
+    │   │   ├── Görünüm Modu ▸
+    │   │   │   ├── Açık Mod (Light)
+    │   │   │   └── Koyu Mod (Dark)
     │   │   ├── ──────────────────────
     │   │   ├── Yakınlaştır                       (Ctrl+=)
     │   │   ├── Uzaklaştır                        (Ctrl+-)
     │   │   ├── Ekrana Sığdır (Fit to View)       (Ctrl+0)
     │   │   ├── ──────────────────────
-    │   │   ├── Izgara (Grid) Göster / Gizle
+    │   │   ├── Izgara (Grid) ▸
+    │   │   │   ├── Izgarayı Göster
+    │   │   │   ├── ──────────────────
+    │   │   │   ├── Renk: Otomatik / Açık Gri / Koyu Gri / Gök Mavisi / Beyaz / Özel Renk
+    │   │   │   ├── Kalınlık: 1 px / 1.6 px / 2.4 px / 3.2 px
+    │   │   │   └── Izgarayı Varsayılana Sıfırla
     │   │   ├── Metadata Yorumlarını Göster (%%)
-    │   │   └── Tam Ekran                         (F11)
+    │   │   └── Tam Ekran
     │   │
     │   ├── Oynat
     │   │   ├── Mod: Animasyon
     │   │   ├── Mod: Simülasyon
     │   │   ├── ──────────────────────
-    │   │   ├── Oynat / Duraklat                  (Space — tuval odaklıyken)
+    │   │   ├── Oynat / Duraklat                  (Space — simülasyon modunda)
     │   │   ├── Durdur / Sıfırla
     │   │   ├── ──────────────────────
     │   │   ├── Önceki Adım                       (←)
@@ -93,14 +99,13 @@ Zippy Diagrammer
     │   ├── Diyagram Başlığı (tıkla → satır içi düzenle)
     │   └── Diyagram Tipi Rozeti (Flowchart / Sequence hızlı geçiş)
     │
-    └── [SAĞ BÖLGE] Hızlı Erişim (Sık Kullanılanlar)
+    └── [SAĞ BÖLGE] Hızlı Kontroller
         ├── Geri Al / Yinele ikon butonları
-        ├── AI İçe Aktar (hızlı buton)
-        └── Dışa Aktar ▾ (.json / .md / .svg / Prompt Kopyala)
+        └── Açık / Koyu Mod (☀ / 🌙) geçiş butonu
 ```
 
-## Kısayol Güvenlik Kuralları
-- **DevTools & `AltGr` çakışmaları önlendi:** `Ctrl+Shift+I` → `Alt+Shift+I`, `Ctrl+Shift+C` → `Alt+Shift+C`, `Ctrl+Alt+F/S` → `Alt+Shift+F/S`.
-- **Zoom & Kayıt:** `Ctrl+=` / `Ctrl+-` / `Ctrl+0`, `Ctrl+S` ve `Ctrl+B` `preventDefault()` ile uygulama içi tuval/aksiyonlara yönlendirilir.
-- **Odak koruması:** `Space`, `←`, `→`, `Delete` ve `F2` yalnızca `input`, `textarea`, `select`, `contenteditable` ve `.cm-editor` (CodeMirror) **odak dışı** olduğunda çalışır.
-- **Tam Ekran:** `F11` ile savaşmak yerine `Görünüm > Tam Ekran` Fullscreen API (`requestFullscreen`) kullanır.
+## 2. 3 Kolonlu Stüdyo Yerleşimi
+
+- **Sol Kolon (`SimulationPanel`):** Boyutlandırılabilir ve `Ctrl+B` ile açılıp kapatılabilir adım adım simülasyon paneli.
+- **Orta Kolon (Ana Tuval):** Etkileşimli `FlowchartWorkspace` / `SequenceWorkspace`, altta yüzen `SyntaxErrorBanner` ve `PlaybackDock`.
+- **Sağ Kolon (`%50 Script / %50 Preview`):** Boyutlandırılabilir ve `Alt+Shift+B` ile açılıp kapatılabilir dikey bölünmüş konteyner; üstte canlı `CodeEditorPanel`, altta canlı salt-okunur `MermaidPreviewPanel`.

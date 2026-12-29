@@ -8,8 +8,8 @@ import { AppShell, type ExportFormat } from '@/components/layout';
 import { ImportAIModal } from '@/components/modals/ImportAIModal';
 import { SequenceWorkspace } from '@/components/sequence';
 import { CodeEditorPanel } from '@/components/sidebar/CodeEditorPanel';
+import { MermaidPreviewPanel } from '@/components/sidebar/MermaidPreviewPanel';
 import { SimulationPanel } from '@/components/sidebar/SimulationPanel';
-import { ThemeEditorPanel } from '@/components/sidebar/ThemeEditorPanel';
 import { defaultAdapterRegistry } from '@/core/adapters';
 import { CANVAS_SCOPE_CLASS } from '@/core/contracts';
 import {
@@ -25,11 +25,7 @@ import {
   MIME_TYPE_JSON,
   sanitizeFilename,
 } from '@/core/storage';
-import {
-  resolveThemeDefinition,
-  scopeCustomCss,
-  tokensToCssVariables,
-} from '@/engine/themes';
+import { getPresetById, tokensToCssVariables } from '@/engine/themes';
 
 let isStoreConfigured = false;
 
@@ -49,8 +45,8 @@ ensureStoreConfigured();
 export function App() {
   const diagramType = useDiagramStore((state) => state.diagramType);
   const activeThemeId = useDiagramStore((state) => state.activeThemeId);
-  const customThemes = useDiagramStore((state) => state.customThemes);
   const initialize = useDiagramStore((state) => state.initialize);
+  const setActiveThemeId = useDiagramStore((state) => state.setActiveThemeId);
   const setDiagramType = useDiagramStore((state) => state.setDiagramType);
   const setMermaidSource = useDiagramStore((state) => state.setMermaidSource);
   const setSelectedElementId = useDiagramStore(
@@ -58,30 +54,32 @@ export function App() {
   );
 
   useEffect(() => {
-    void initialize();
-  }, [initialize]);
+    void (async () => {
+      await initialize();
+      try {
+        const savedMode = window.localStorage.getItem('zd:color-mode');
+        const desiredThemeId =
+          savedMode === 'light' ? 'clean-modern' : 'dark-neon';
+        if (useDiagramStore.getState().activeThemeId !== desiredThemeId) {
+          setActiveThemeId(desiredThemeId, 'system');
+        }
+      } catch {
+        // Fallback to store theme if localStorage is unavailable
+      }
+    })();
+  }, [initialize, setActiveThemeId]);
+
+  const isDark = activeThemeId === 'dark-neon';
 
   const activeTheme = useMemo(
-    () => resolveThemeDefinition(activeThemeId, customThemes),
-    [activeThemeId, customThemes],
+    () => getPresetById(isDark ? 'dark-neon' : 'clean-modern'),
+    [isDark],
   );
 
   const canvasStyle = useMemo(
     () => tokensToCssVariables(activeTheme.tokens) as CSSProperties,
     [activeTheme.tokens],
   );
-
-  const scopedCustomCss = useMemo(() => {
-    const raw = activeTheme.customCSS.trim();
-    if (!raw) {
-      return '';
-    }
-    try {
-      return scopeCustomCss(raw);
-    } catch {
-      return '';
-    }
-  }, [activeTheme.customCSS]);
 
   const handleDiagramTypeSelect = useCallback(
     (nextType: DiagramType) => {
@@ -189,20 +187,16 @@ export function App() {
           onExport: handleExport,
           onCopyPromptTemplate: handleCopyPromptTemplate,
         }}
-        codePanel={<CodeEditorPanel />}
         simulationPanel={<SimulationPanel />}
-        themePanel={<ThemeEditorPanel />}
+        codePanel={<CodeEditorPanel />}
+        previewPanel={
+          <MermaidPreviewPanel style={canvasStyle} isDark={isDark} />
+        }
         canvasSlot={
           diagramType === 'sequence' ? (
-            <SequenceWorkspace
-              style={canvasStyle}
-              customCssText={scopedCustomCss}
-            />
+            <SequenceWorkspace style={canvasStyle} />
           ) : (
-            <FlowchartWorkspace
-              style={canvasStyle}
-              customCssText={scopedCustomCss}
-            />
+            <FlowchartWorkspace style={canvasStyle} />
           )
         }
         errorBannerSlot={<SyntaxErrorBanner />}

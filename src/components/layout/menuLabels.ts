@@ -63,6 +63,54 @@ export const FLOWCHART_DIRECTION_OPTIONS: readonly {
   { value: 'RL', label: 'Sağdan Sola (RL)' },
 ];
 
+export const GRID_COLOR_PRESETS: readonly {
+  readonly id: string;
+  readonly label: string;
+  readonly colorMode: 'auto' | 'custom';
+  readonly hex: string;
+}[] = [
+  {
+    id: 'auto',
+    label: 'Otomatik (Tema Kontrastı)',
+    colorMode: 'auto',
+    hex: '#64748b',
+  },
+  {
+    id: 'slate-light',
+    label: 'Açık Gri',
+    colorMode: 'custom',
+    hex: '#94a3b8',
+  },
+  {
+    id: 'slate-dark',
+    label: 'Koyu Gri',
+    colorMode: 'custom',
+    hex: '#475569',
+  },
+  {
+    id: 'sky',
+    label: 'Gök Mavisi',
+    colorMode: 'custom',
+    hex: '#38bdf8',
+  },
+  {
+    id: 'white',
+    label: 'Yüksek Kontrast (Beyaz)',
+    colorMode: 'custom',
+    hex: '#e2e8f0',
+  },
+];
+
+export const GRID_SIZE_PRESETS: readonly {
+  readonly size: number;
+  readonly label: string;
+}[] = [
+  { size: 1, label: 'İnce (1 px)' },
+  { size: 1.6, label: 'Normal (1.6 px)' },
+  { size: 2.4, label: 'Kalın (2.4 px)' },
+  { size: 3.2, label: 'Ekstra Kalın (3.2 px)' },
+];
+
 export interface ShortcutGroup {
   readonly title: string;
   readonly items: readonly {
@@ -94,8 +142,8 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   {
     title: 'Görünüm',
     items: [
-      { keys: 'Ctrl+B', description: 'Sol paneli göster / gizle' },
-      { keys: 'Alt+1 / Alt+2 / Alt+3', description: 'Kod / Simülasyon / Tema sekmesi' },
+      { keys: 'Ctrl+B', description: 'Sol paneli (Simülasyon) göster / gizle' },
+      { keys: 'Alt+Shift+B', description: 'Sağ paneli (Kod & Preview) göster / gizle' },
       { keys: 'Ctrl+= / Ctrl+-', description: 'Tuvali yakınlaştır / uzaklaştır' },
       { keys: 'Ctrl+0', description: 'Tuvali ekrana sığdır (Fit to View)' },
     ],
@@ -112,7 +160,6 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
 
 /**
  * Single i18n-ready Turkish label dictionary for `TopBar` and its modals.
- * Future `Locale` support can swap this object without refactoring UI components.
  */
 export const TOP_BAR_LABELS = {
   brandName: 'Zippy Diagrammer',
@@ -135,16 +182,11 @@ export const TOP_BAR_LABELS = {
     rename: 'Yeniden Adlandır',
     import: 'İçe Aktar',
     importAi: 'AI JSON / Markdown İçe Aktar',
-    importTheme: 'Tema Dosyası (.theme.json)',
     export: 'Dışa Aktar',
     exportJson: 'AI JSON (.json)',
-    exportJsonDesc: 'AI uyumlu belge paketi',
     exportMd: 'Markdown + Simülasyon (.md)',
-    exportMdDesc: 'Mermaid bloğu ve adım özeti',
     exportSvg: 'Obsidian Animasyonlu SVG (.svg)',
-    exportSvgDesc: 'Script içermeyen saf CSS SVG',
     copyPrompt: 'AI Prompt Şablonu Kopyala',
-    copyPromptDesc: 'LLM için JSON şema promptu',
     deleteCurrent: 'Mevcut Diyagramı Sil',
   },
   edit: {
@@ -165,14 +207,20 @@ export const TOP_BAR_LABELS = {
     resetDefault: 'Varsayılan Şablona Sıfırla',
   },
   view: {
-    toggleSidebar: 'Sol Paneli Göster / Gizle',
-    codePanel: 'Kod Paneli',
-    simulationPanel: 'Simülasyon Paneli',
-    themePanel: 'Tema Paneli',
+    toggleLeftSidebar: 'Sol Panel: Simülasyon',
+    toggleRightSidebar: 'Sağ Panel: Kod & Preview',
+    appearance: 'Görünüm Modu',
+    lightMode: 'Açık Mod (Light)',
+    darkMode: 'Koyu Mod (Dark)',
     zoomIn: 'Yakınlaştır',
     zoomOut: 'Uzaklaştır',
     fitView: 'Ekrana Sığdır (Fit to View)',
-    toggleGrid: 'Izgara (Grid) Göster / Gizle',
+    gridMenu: 'Izgara (Grid)',
+    gridVisible: 'Izgarayı Göster',
+    gridColorHeading: 'Renk',
+    gridCustomColor: 'Özel Renk Seç',
+    gridSizeHeading: 'Kalınlık',
+    gridReset: 'Izgarayı Varsayılana Sıfırla',
     showMetadata: 'Metadata Yorumlarını Göster (%%)',
     fullscreen: 'Tam Ekran',
   },
@@ -191,16 +239,14 @@ export const TOP_BAR_LABELS = {
     about: 'Zippy Diagrammer Hakkında',
   },
   quick: {
-    aiImport: 'AI İçe Aktar',
-    export: 'Dışa Aktar',
     renameTooltip: 'Diyagramı yeniden adlandırmak için tıkla',
+    switchToLight: 'Açık moda geç',
+    switchToDark: 'Koyu moda geç',
   },
   toasts: {
     saved: 'Diyagram kaydedildi',
     mermaidCopied: 'Mermaid kodu kopyalandı',
     promptCopied: 'AI Prompt şablonu kopyalandı',
-    themeImported: 'Tema içe aktarıldı',
-    themeImportError: 'Geçersiz .theme.json dosyası',
   },
   confirm: {
     cancel: 'Vazgeç',

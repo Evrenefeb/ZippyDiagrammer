@@ -211,7 +211,7 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
               </div>
               <p className="text-xs leading-relaxed text-slate-300">
                 Mermaid tabanlı, canlı kod + görsel tuval hibrit editörü. Otomatik
-                animasyonlar, adım adım simülasyonlar, özelleştirilebilir temalar,
+                animasyonlar, adım adım simülasyonlar, Açık / Koyu görünüm modu,
                 yapay zeka dostu <code className="text-sky-300">.json</code> /{' '}
                 <code className="text-sky-300">.md</code> ve Obsidian uyumlu{' '}
                 <code className="text-sky-300">&lt;script&gt;</code> içermeyen{' '}

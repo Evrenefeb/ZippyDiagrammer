@@ -4,7 +4,6 @@ import {
   AIImportPayloadSchema,
   DIAGRAM_SCHEMA_VERSION,
   DiagramDocumentSchema,
-  ThemeDefinitionSchema,
   type DiagramDocument,
   type ThemeDefinition,
 } from '@/core/schema';
@@ -20,20 +19,22 @@ export function buildExportableDiagramDocument(
   activeTheme?: ThemeDefinition,
 ): DiagramDocument {
   const validatedDoc = DiagramDocumentSchema.parse(document);
-  const validatedTheme = activeTheme
-    ? ThemeDefinitionSchema.parse(activeTheme)
-    : validatedDoc.theme;
-
   const strippedSource = stripMetadataComments(validatedDoc.mermaidSource).trim();
   const cleanMermaidSource =
     strippedSource.length > 0 ? strippedSource : validatedDoc.mermaidSource.trim();
 
+  const normalizedThemeId =
+    (activeTheme?.id ?? validatedDoc.themeId) === 'dark-neon'
+      ? 'dark-neon'
+      : 'clean-modern';
+  const restWithoutCustomTheme = { ...validatedDoc };
+  delete restWithoutCustomTheme.theme;
+
   const normalizedDoc = DiagramDocumentSchema.parse({
-    ...validatedDoc,
+    ...restWithoutCustomTheme,
     schemaVersion: DIAGRAM_SCHEMA_VERSION,
     mermaidSource: cleanMermaidSource,
-    themeId: validatedTheme ? validatedTheme.id : validatedDoc.themeId,
-    ...(validatedTheme ? { theme: validatedTheme } : {}),
+    themeId: normalizedThemeId,
   });
 
   // Guarantee exported JSON is 100% compatible with AIImportPayloadSchema (`M4.2` roundtrip)
@@ -45,7 +46,6 @@ export function buildExportableDiagramDocument(
     diagramType: normalizedDoc.diagramType,
     mermaidSource: normalizedDoc.mermaidSource,
     themeId: normalizedDoc.themeId,
-    ...(normalizedDoc.theme ? { theme: normalizedDoc.theme } : {}),
     animation: normalizedDoc.animation,
     simulationSteps: normalizedDoc.simulationSteps,
   });
@@ -76,7 +76,6 @@ export function buildLlmPromptTemplate(
     '- `workspaceMode`: `"structured"`',
     '- `diagramType`: `"flowchart"` veya `"sequence"`',
     '- `mermaidSource`: Geçerli Mermaid kodu (`flowchart TD/LR/...` veya `sequenceDiagram`). Koordinat veya `<script>` ekleme.',
-    '- `themeId`: Hazır preset (`"clean-modern"`, `"dark-neon"`, `"minimal-sketch"`) veya özel tema kimliği.',
     '- `animation`: `{ "autoRun": boolean, "globalSpeed": 0.25..4, "rules": AnimationRule[] }`',
     '- `simulationSteps`: Sıralı `SimulationStep[]` dizisi (`order`: 0, 1, 2..., `targetId`, `effect`, `durationMs`: 100..60000, opsiyonel `caption`).',
     '',

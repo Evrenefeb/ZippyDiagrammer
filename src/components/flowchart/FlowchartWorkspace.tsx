@@ -58,7 +58,12 @@ import {
   type StoredNodeLayout,
 } from './layoutStorage';
 import { SubgraphNode, type SubgraphRfNode } from './SubgraphNode';
-import { subscribeTopBarCommands } from '@/components/layout/menuCommands';
+import {
+  loadGridConfig,
+  resolveGridCssColor,
+  subscribeTopBarCommands,
+  type GridConfig,
+} from '@/components/layout/menuCommands';
 
 export interface FlowchartWorkspaceProps {
   readonly store?: BoundDiagramStore;
@@ -164,7 +169,9 @@ function FlowchartCanvasInner({
     useState<PalettePlaceTarget | null>(null);
   const [clipboard, setClipboard] = useState<ClipboardPayload | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
-  const [showGrid, setShowGrid] = useState(true);
+  const [gridConfig, setGridConfig] = useState<GridConfig>(() =>
+    loadGridConfig(),
+  );
   const [layoutVersion, setLayoutVersion] = useState(0);
 
   // Debounced sync of `parsedDiagram` into global store so SimulationPanel stays up to date without blocking edits
@@ -402,8 +409,8 @@ function FlowchartCanvasInner({
         void zoomOut({ duration: 200 });
       } else if (command.type === 'fit-view') {
         void fitView({ padding: 0.25, duration: 250 });
-      } else if (command.type === 'toggle-grid') {
-        setShowGrid((prev) => !prev);
+      } else if (command.type === 'set-grid-config') {
+        setGridConfig(command.config);
       } else if (command.type === 'auto-layout') {
         layoutRef.current = {
           ...layoutRef.current,
@@ -1292,12 +1299,12 @@ function FlowchartCanvasInner({
         deleteKeyCode={null}
         proOptions={{ hideAttribution: true }}
       >
-        {showGrid && (
+        {gridConfig.visible && (
           <Background
             variant={BackgroundVariant.Dots}
             gap={20}
-            size={1.2}
-            color="color-mix(in srgb, var(--zd-node-border, #64748b) 28%, transparent)"
+            size={gridConfig.size}
+            color={resolveGridCssColor(gridConfig)}
           />
         )}
         <Controls position="top-right" />
