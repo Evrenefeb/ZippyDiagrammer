@@ -52,6 +52,7 @@ export const enLocale: LocaleDictionary = {
       sequence: 'Sequence',
       classDiagram: 'Class Diagram',
       erDiagram: 'ER Diagram',
+      folderDiagram: 'Folder Structure',
       newDiagram: 'New',
       importDiagram: 'Import (.json / .md)',
       exportDiagram: 'Export',
@@ -80,6 +81,7 @@ export const enLocale: LocaleDictionary = {
       addNewSequence: '+ New Sequence',
       addNewClass: '+ New Class Diagram',
       addNewEr: '+ New ER Diagram',
+      addNewFolder: '+ New Folder Structure',
     },
     view: {
       toggleLeftSidebar: 'Left Panel: Project & Simulation',
@@ -600,5 +602,34 @@ export const enLocale: LocaleDictionary = {
     collapseTable: 'Collapse table',
     footerHint:
       'Drag between ports to relate · Double-click an entity or attribute to edit inline · Drag on canvas to box-select.',
+  },
+  folderDiagram: {
+    tabVisual: 'Visual Editor',
+    tabUpload: 'Upload Folder',
+    tabAscii: 'ASCII Preview',
+    addRootFolder: 'Add Root Folder',
+    clear: 'Clear',
+    dragBannerHint:
+      'Drag and drop using the grip handle on each row. Drop between items to reorder, or drop onto a folder to move inside it.',
+    emptyState: 'No folders or files defined yet.',
+    footerTip:
+      'Tip: Drag the grip handle to reorder or nest items. Double-click any name to rename. Hover to add children or delete.',
+    dragTooltip: 'Drag to move',
+    expandFolder: 'Expand folder',
+    collapseFolder: 'Collapse folder',
+    doubleClickRename: 'Double-click to rename',
+    addSubfolder: 'Add subfolder',
+    addFile: 'Add file',
+    rename: 'Rename',
+    delete: 'Delete',
+    uploadTitle: 'Select a Folder from Your Computer',
+    uploadDescription:
+      'Your folder is processed entirely locally in your browser and converted into an editable tree instantly.',
+    selectFolderBtn: 'Choose Folder',
+    ignoreHeavyLabel: 'Ignore heavy folders (node_modules, .git, dist, build)',
+    trailingSlashLabel: 'Show trailing "/" on folders',
+    copyAscii: 'Copy ASCII',
+    copied: 'Copied',
+    downloadTxt: 'Download .txt',
   },
 };

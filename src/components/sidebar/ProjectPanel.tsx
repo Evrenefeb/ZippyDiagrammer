@@ -5,6 +5,7 @@ import {
   Copy,
   Database,
   FolderKanban,
+  FolderTree,
   Pencil,
   PlayCircle,
   Plus,
@@ -186,6 +187,14 @@ export function ProjectPanel() {
                 <Database className="h-3.5 w-3.5 text-amber-400" />
                 <span>{t.topBar.diagram.erDiagram}</span>
               </button>
+              <button
+                type="button"
+                onClick={() => handleAddDiagram('folder')}
+                className="flex items-center justify-center gap-1.5 rounded-md bg-slate-800/90 px-2.5 py-2 text-xs font-medium text-orange-200 transition hover:bg-orange-500/20"
+              >
+                <FolderTree className="h-3.5 w-3.5 text-orange-400" />
+                <span>{t.topBar.diagram.folderDiagram}</span>
+              </button>
             </div>
           )}
         </div>
@@ -257,6 +266,8 @@ export function ProjectPanel() {
                         <Boxes className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                       ) : diagram.diagramType === 'er' ? (
                         <Database className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      ) : diagram.diagramType === 'folder' ? (
+                        <FolderTree className="h-3.5 w-3.5 shrink-0 text-orange-400" />
                       ) : (
                         <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
                       )}
@@ -277,7 +288,9 @@ export function ProjectPanel() {
                             ? t.topBar.diagram.classDiagram
                             : diagram.diagramType === 'er'
                               ? t.topBar.diagram.erDiagram
-                              : t.topBar.diagram.sequence}
+                              : diagram.diagramType === 'folder'
+                                ? t.topBar.diagram.folderDiagram
+                                : t.topBar.diagram.sequence}
                       </span>
                       {simCount > 0 && (
                         <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">

@@ -13,6 +13,8 @@ export { ClassDiagramAdapter, classDiagramAdapter } from './classDiagram';
 
 export { ErDiagramAdapter, erDiagramAdapter } from './erDiagram';
 
+export { FolderDiagramAdapter, folderDiagramAdapter } from './folderDiagram';
+
 export {
   DefaultDiagramAdapterRegistry,
   createDefaultAdapterRegistry,

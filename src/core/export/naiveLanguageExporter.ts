@@ -1,4 +1,8 @@
 import {
+  parseFolderAscii,
+  type FolderTreeNode,
+} from '@/components/folderDiagram/folderModel';
+import {
   parseErModel,
   type ErCardinality,
 } from '@/components/erDiagram/erModel';
@@ -753,6 +757,96 @@ function narrateErDiagram(
   };
 }
 
+function narrateFolderDiagram(
+  document: DiagramDocument,
+  cleanSource: string,
+): NaiveNarrativeModel {
+  const title = cleanText(document.title) || 'Untitled Folder Structure';
+  const model = parseFolderAscii(cleanSource);
+
+  if (model.roots.length === 0) {
+    return {
+      title,
+      overviewParagraph: `This folder structure, titled ${quote(title)}, currently has no folders or files defined.`,
+      detailParagraphs: [],
+      stepBullets: [],
+      groupBullets: [],
+      walkthroughBullets: [],
+    };
+  }
+
+  let folderCount = 0;
+  let fileCount = 0;
+  const countAll = (nodes: readonly FolderTreeNode[]) => {
+    for (const n of nodes) {
+      if (n.kind === 'folder') {
+        folderCount += 1;
+        countAll(n.children);
+      } else {
+        fileCount += 1;
+      }
+    }
+  };
+  countAll(model.roots);
+
+  const rootNames = joinNaturalList(model.roots.map((r) => quote(r.name)));
+  const overviewParagraph = `This folder structure, titled ${quote(title)}, organizes ${folderCount} ${folderCount === 1 ? 'folder' : 'folders'} and ${fileCount} ${fileCount === 1 ? 'file' : 'files'} under ${rootNames}.`;
+
+  const stepBullets: string[] = [];
+  const proseSentences: string[] = [];
+
+  const describeDir = (node: FolderTreeNode, indent: number) => {
+    const prefix = indent > 0 ? '  '.repeat(indent) : '';
+    if (node.kind === 'file') {
+      stepBullets.push(`${prefix}File ${quote(node.name)}.`);
+      return;
+    }
+
+    const childFolders = node.children.filter((c) => c.kind === 'folder');
+    const childFiles = node.children.filter((c) => c.kind === 'file');
+
+    if (node.children.length === 0) {
+      const sentence = `Folder ${quote(node.name)} is empty.`;
+      stepBullets.push(`${prefix}${sentence}`);
+      proseSentences.push(sentence);
+      return;
+    }
+
+    const parts: string[] = [];
+    if (childFolders.length > 0) {
+      parts.push(
+        `${childFolders.length === 1 ? 'subfolder' : 'subfolders'} ${joinNaturalList(childFolders.map((f) => quote(f.name)))}`,
+      );
+    }
+    if (childFiles.length > 0) {
+      parts.push(
+        `${childFiles.length === 1 ? 'file' : 'files'} ${joinNaturalList(childFiles.map((f) => quote(f.name)))}`,
+      );
+    }
+
+    const sentence = `Folder ${quote(node.name)} contains ${parts.join(' and ')}.`;
+    stepBullets.push(`${prefix}${sentence}`);
+    proseSentences.push(sentence);
+
+    for (const sub of childFolders) {
+      describeDir(sub, indent + 1);
+    }
+  };
+
+  for (const root of model.roots) {
+    describeDir(root, 0);
+  }
+
+  return {
+    title,
+    overviewParagraph,
+    detailParagraphs: proseSentences.length > 0 ? [proseSentences.join(' ')] : [],
+    stepBullets,
+    groupBullets: [],
+    walkthroughBullets: [],
+  };
+}
+
 /**
  * Extensible registry mapping each `DiagramType` to its natural-language narrator.
  * New diagram types (Class, ER, Folder Structure) can register their narrators here.
@@ -762,6 +856,7 @@ const NAIVE_NARRATOR_REGISTRY: Partial<Record<DiagramType, DiagramNarrator>> = {
   sequence: narrateSequence,
   class: narrateClassDiagram,
   er: narrateErDiagram,
+  folder: narrateFolderDiagram,
 };
 
 export function registerNaiveDiagramNarrator(

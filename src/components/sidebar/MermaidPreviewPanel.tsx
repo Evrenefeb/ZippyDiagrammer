@@ -5,8 +5,12 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { Maximize2, Minus, Plus } from 'lucide-react';
+import { Check, Copy, Maximize2, Minus, Plus } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
+import {
+  parseFolderAscii,
+  serializeFolderAscii,
+} from '@/components/folderDiagram/folderModel';
 import {
   renderMermaidWithAnnotations,
   sanitizeSvgElement,
@@ -108,6 +112,14 @@ export function MermaidPreviewPanel({
   const hasAutoFittedRef = useRef(false);
 
   const [renderError, setRenderError] = useState<string | null>(null);
+  const [asciiCopied, setAsciiCopied] = useState(false);
+
+  const isFolderMode = diagramType === 'folder';
+  const folderAsciiPreview = isFolderMode
+    ? serializeFolderAscii(parseFolderAscii(mermaidSource), {
+        trailingSlashOnFolders: true,
+      })
+    : '';
 
   const {
     transform,
@@ -124,6 +136,10 @@ export function MermaidPreviewPanel({
   }, [fitToView]);
 
   useEffect(() => {
+    if (isFolderMode) {
+      setRenderError(null);
+      return;
+    }
     let cancelled = false;
     const seq = renderSeqRef.current + 1;
     renderSeqRef.current = seq;
@@ -175,7 +191,7 @@ export function MermaidPreviewPanel({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [diagramType, fitToView, mermaidSource]);
+  }, [diagramType, fitToView, isFolderMode, mermaidSource]);
 
   // Re-fit when switching diagram type
   useEffect(() => {
@@ -216,91 +232,131 @@ export function MermaidPreviewPanel({
         </span>
 
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={zoomOut}
-            title={P.zoomOutTitle}
-            aria-label={P.zoomOutAria}
-            className={[
-              'flex h-6 w-6 items-center justify-center rounded transition',
-              isDark
-                ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
-                : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
-            ].join(' ')}
-          >
-            <Minus className="h-3 w-3" />
-          </button>
-          <span
-            className={[
-              'min-w-10 text-center font-mono text-[11px] font-medium tabular-nums',
-              isDark ? 'text-slate-300' : 'text-slate-700',
-            ].join(' ')}
-          >
-            {zoomPercent}%
-          </span>
-          <button
-            type="button"
-            onClick={zoomIn}
-            title={P.zoomInTitle}
-            aria-label={P.zoomInAria}
-            className={[
-              'flex h-6 w-6 items-center justify-center rounded transition',
-              isDark
-                ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
-                : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
-            ].join(' ')}
-          >
-            <Plus className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
-            onClick={handleFit}
-            title={P.fitTitle}
-            aria-label={P.fitAria}
-            className={[
-              'flex h-6 w-6 items-center justify-center rounded transition',
-              isDark
-                ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
-                : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
-            ].join(' ')}
-          >
-            <Maximize2 className="h-3 w-3" />
-          </button>
+          {isFolderMode ? (
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(folderAsciiPreview).then(() => {
+                  setAsciiCopied(true);
+                  window.setTimeout(() => setAsciiCopied(false), 1600);
+                });
+              }}
+              className={[
+                'flex h-6 items-center gap-1 rounded px-2 text-[11px] font-medium transition',
+                isDark
+                  ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
+              ].join(' ')}
+            >
+              {asciiCopied ? (
+                <Check className="h-3 w-3 text-emerald-400" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              <span>{asciiCopied ? t.folderDiagram.copied : t.folderDiagram.copyAscii}</span>
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={zoomOut}
+                title={P.zoomOutTitle}
+                aria-label={P.zoomOutAria}
+                className={[
+                  'flex h-6 w-6 items-center justify-center rounded transition',
+                  isDark
+                    ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                    : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
+                ].join(' ')}
+              >
+                <Minus className="h-3 w-3" />
+              </button>
+              <span
+                className={[
+                  'min-w-10 text-center font-mono text-[11px] font-medium tabular-nums',
+                  isDark ? 'text-slate-300' : 'text-slate-700',
+                ].join(' ')}
+              >
+                {zoomPercent}%
+              </span>
+              <button
+                type="button"
+                onClick={zoomIn}
+                title={P.zoomInTitle}
+                aria-label={P.zoomInAria}
+                className={[
+                  'flex h-6 w-6 items-center justify-center rounded transition',
+                  isDark
+                    ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                    : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
+                ].join(' ')}
+              >
+                <Plus className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={handleFit}
+                title={P.fitTitle}
+                aria-label={P.fitAria}
+                className={[
+                  'flex h-6 w-6 items-center justify-center rounded transition',
+                  isDark
+                    ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                    : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
+                ].join(' ')}
+              >
+                <Maximize2 className="h-3 w-3" />
+              </button>
+            </>
+          )}
         </div>
       </header>
 
-      <div
-        ref={viewportRef}
-        style={style}
-        {...panHandlers}
-        className={[
-          PREVIEW_SCOPE_CLASS,
-          'relative min-h-0 flex-1 overflow-hidden select-none',
-          isPanning ? 'cursor-grabbing' : 'cursor-grab',
-        ].join(' ')}
-      >
-        <style data-zd-preview-theme="true">{PREVIEW_THEME_CSS}</style>
-
-        <div
-          style={{
-            transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
-            transformOrigin: '0 0',
-          }}
-          className="inline-flex min-h-full min-w-full items-center justify-center p-6"
+      {isFolderMode ? (
+        <pre
+          className={[
+            'min-h-0 flex-1 overflow-auto p-3 font-mono text-xs leading-relaxed',
+            isDark
+              ? 'bg-[#0b1120] text-emerald-300'
+              : 'bg-slate-50 text-slate-800',
+          ].join(' ')}
         >
-          <div
-            ref={svgHostRef}
-            className="pointer-events-none inline-block"
-            aria-label={P.regionAria}
-          />
-        </div>
+          {folderAsciiPreview.trim() || t.folderDiagram.emptyState}
+        </pre>
+      ) : (
+        <div
+          ref={viewportRef}
+          style={style}
+          {...panHandlers}
+          className={[
+            PREVIEW_SCOPE_CLASS,
+            'relative min-h-0 flex-1 overflow-hidden select-none',
+            isPanning ? 'cursor-grabbing' : 'cursor-grab',
+          ].join(' ')}
+        >
+          <style data-zd-preview-theme="true">{PREVIEW_THEME_CSS}</style>
 
-        {renderError && (
-          <div className="pointer-events-none absolute inset-x-2 bottom-2 rounded-md border border-rose-500/40 bg-rose-950/90 px-2.5 py-1.5 text-[11px] text-rose-200">
-            {renderError}
+          <div
+            style={{
+              transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
+              transformOrigin: '0 0',
+            }}
+            className="inline-flex min-h-full min-w-full items-center justify-center p-6"
+          >
+            <div
+              ref={svgHostRef}
+              className="pointer-events-none inline-block"
+              aria-label={P.regionAria}
+            />
           </div>
-        )}
-      </div>
+
+          {renderError && (
+            <div className="pointer-events-none absolute inset-x-2 bottom-2 rounded-md border border-rose-500/40 bg-rose-950/90 px-2.5 py-1.5 text-[11px] text-rose-200">
+              {renderError}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

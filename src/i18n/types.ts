@@ -63,6 +63,7 @@ export interface LocaleDictionary {
       readonly sequence: string;
       readonly classDiagram: string;
       readonly erDiagram: string;
+      readonly folderDiagram: string;
       readonly newDiagram: string;
       readonly importDiagram: string;
       readonly exportDiagram: string;
@@ -91,6 +92,7 @@ export interface LocaleDictionary {
       readonly addNewSequence: string;
       readonly addNewClass: string;
       readonly addNewEr: string;
+      readonly addNewFolder: string;
     };
     readonly view: {
       readonly toggleLeftSidebar: string;
@@ -561,5 +563,31 @@ export interface LocaleDictionary {
     readonly expandTable: string;
     readonly collapseTable: string;
     readonly footerHint: string;
+  };
+  readonly folderDiagram: {
+    readonly tabVisual: string;
+    readonly tabUpload: string;
+    readonly tabAscii: string;
+    readonly addRootFolder: string;
+    readonly clear: string;
+    readonly dragBannerHint: string;
+    readonly emptyState: string;
+    readonly footerTip: string;
+    readonly dragTooltip: string;
+    readonly expandFolder: string;
+    readonly collapseFolder: string;
+    readonly doubleClickRename: string;
+    readonly addSubfolder: string;
+    readonly addFile: string;
+    readonly rename: string;
+    readonly delete: string;
+    readonly uploadTitle: string;
+    readonly uploadDescription: string;
+    readonly selectFolderBtn: string;
+    readonly ignoreHeavyLabel: string;
+    readonly trailingSlashLabel: string;
+    readonly copyAscii: string;
+    readonly copied: string;
+    readonly downloadTxt: string;
   };
 }

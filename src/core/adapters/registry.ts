@@ -3,6 +3,7 @@ import type { DiagramType } from '@/core/schema';
 import { classDiagramAdapter } from './classDiagram';
 import { erDiagramAdapter } from './erDiagram';
 import { flowchartAdapter } from './flowchart';
+import { folderDiagramAdapter } from './folderDiagram';
 import { sequenceAdapter } from './sequence';
 
 /**
@@ -45,6 +46,7 @@ export function createDefaultAdapterRegistry(): DiagramAdapterRegistry {
     sequenceAdapter,
     classDiagramAdapter,
     erDiagramAdapter,
+    folderDiagramAdapter,
   ]);
 }
 

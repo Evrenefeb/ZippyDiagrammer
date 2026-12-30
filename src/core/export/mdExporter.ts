@@ -63,7 +63,8 @@ export const exportDiagramToMarkdown: (
     sections.push(`# ${sanitizeHeadingTitle(validatedDoc.title)}`, '');
   }
 
-  sections.push('```mermaid', mermaidPayload, '```', '');
+  const fenceLang = validatedDoc.diagramType === 'folder' ? 'text' : 'mermaid';
+  sections.push(`\`\`\`${fenceLang}`, mermaidPayload, '```', '');
 
   if (includeExecutionNarrative) {
     const narrative = buildExecutionNarrativeMarkdown(validatedDoc, '##');

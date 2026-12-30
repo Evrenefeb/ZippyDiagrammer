@@ -93,7 +93,9 @@ function makeUniqueDiagramTitle(
         ? 'Class'
         : diagramType === 'er'
           ? 'ER'
-          : 'Flowchart';
+          : diagramType === 'folder'
+            ? 'Folder'
+            : 'Flowchart';
   const countOfType =
     existingDiagrams.filter((d) => d.diagramType === diagramType).length + 1;
   return `${baseName} ${countOfType}`;

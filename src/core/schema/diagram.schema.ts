@@ -9,7 +9,13 @@ export const DIAGRAM_SCHEMA_VERSION = '1.0.0' as const;
 /**
  * MVP structured diagram types supported via `DiagramAdapter`.
  */
-export const DiagramTypeSchema = z.enum(['flowchart', 'sequence', 'class', 'er']);
+export const DiagramTypeSchema = z.enum([
+  'flowchart',
+  'sequence',
+  'class',
+  'er',
+  'folder',
+]);
 
 export type DiagramType = z.infer<typeof DiagramTypeSchema>;
 

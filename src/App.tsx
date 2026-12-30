@@ -7,6 +7,7 @@ import { SyntaxErrorBanner } from '@/components/controls/SyntaxErrorBanner';
 import { ClassWorkspace } from '@/components/classDiagram';
 import { ErWorkspace } from '@/components/erDiagram';
 import { FlowchartWorkspace } from '@/components/flowchart';
+import { FolderWorkspace } from '@/components/folderDiagram';
 import {
   AppShell,
   type ExportFormat,
@@ -235,6 +236,8 @@ export function App() {
             <ClassWorkspace style={canvasStyle} />
           ) : diagramType === 'er' ? (
             <ErWorkspace style={canvasStyle} />
+          ) : diagramType === 'folder' ? (
+            <FolderWorkspace style={canvasStyle} />
           ) : (
             <FlowchartWorkspace style={canvasStyle} />
           )

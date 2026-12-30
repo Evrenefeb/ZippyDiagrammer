@@ -52,6 +52,7 @@ export const trLocale: LocaleDictionary = {
       sequence: 'Sıralama Diyagramı',
       classDiagram: 'Sınıf Diyagramı',
       erDiagram: 'Varlık-İlişki Diyagramı',
+      folderDiagram: 'Klasör Yapısı',
       newDiagram: 'Yeni',
       importDiagram: 'İçe Aktar (.json / .md)',
       exportDiagram: 'Dışa Aktar',
@@ -80,6 +81,7 @@ export const trLocale: LocaleDictionary = {
       addNewSequence: '+ Yeni Sıralama Diyagramı',
       addNewClass: '+ Yeni Sınıf Diyagramı',
       addNewEr: '+ Yeni Varlık-İlişki Diyagramı',
+      addNewFolder: '+ Yeni Klasör Yapısı',
     },
     view: {
       toggleLeftSidebar: 'Sol Panel: Proje ve Simülasyon',
@@ -601,5 +603,34 @@ export const trLocale: LocaleDictionary = {
     collapseTable: 'Tabloyu daralt',
     footerHint:
       'İlişki kurmak için portlardan sürükleyin · Varlık veya özelliğe çift tıklayarak düzenleyin · Boş alanda sürükleyerek çoklu seçin.',
+  },
+  folderDiagram: {
+    tabVisual: 'Görsel Editör',
+    tabUpload: 'Klasör Yükle',
+    tabAscii: 'Metin Önizleme',
+    addRootFolder: 'Kök Klasör Ekle',
+    clear: 'Temizle',
+    dragBannerHint:
+      'Her satırdaki tutamacı sürükleyip bırakın. Öğeler arasına bırakarak sıralayın veya bir klasörün üzerine bırakarak içine taşıyın.',
+    emptyState: 'Henüz klasör veya dosya eklenmedi.',
+    footerTip:
+      'İpucu: Sıralamak veya iç içe taşımak için tutamacı sürükleyin. Yeniden adlandırmak için çift tıklayın. Alt öğe eklemek için satırın üzerine gelin.',
+    dragTooltip: 'Taşımak için sürükleyin',
+    expandFolder: 'Klasörü aç',
+    collapseFolder: 'Klasörü kapat',
+    doubleClickRename: 'Yeniden adlandırmak için çift tıklayın',
+    addSubfolder: 'Alt klasör ekle',
+    addFile: 'Dosya ekle',
+    rename: 'Yeniden adlandır',
+    delete: 'Sil',
+    uploadTitle: 'Bilgisayarınızdan Klasör Seçin',
+    uploadDescription:
+      'Seçilen klasör tamamen tarayıcınızda yerel olarak taranır ve anında klasör ağacına dönüştürülür.',
+    selectFolderBtn: 'Klasör Seç',
+    ignoreHeavyLabel: 'Büyük klasörleri atla (node_modules, .git, dist, build)',
+    trailingSlashLabel: 'Klasör sonuna "/" ekle',
+    copyAscii: 'Kopyala',
+    copied: 'Kopyalandı',
+    downloadTxt: 'İndir (.txt)',
   },
 };
