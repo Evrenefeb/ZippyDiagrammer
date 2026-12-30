@@ -205,89 +205,179 @@ function getDefaultStateDimensions(state: StateNodeItem): {
 function computeStateDagreLayout(
   model: StateDocumentModel,
 ): Record<string, StoredNodeLayout> {
-  const g = new dagre.graphlib.Graph({ compound: true });
-  g.setGraph({
-    rankdir: 'TB',
-    nodesep: 68,
-    ranksep: 84,
-    marginx: 40,
-    marginy: 40,
-  });
-  g.setDefaultEdgeLabel(() => ({}));
-
+  const result: Record<string, StoredNodeLayout> = {};
   const stateById = new Map<string, StateNodeItem>();
   for (const s of model.states) {
     stateById.set(s.id, s);
   }
 
-  for (const s of model.states) {
-    const dims = getDefaultStateDimensions(s);
-    g.setNode(s.id, { width: dims.width, height: dims.height });
-  }
+  const resolvedDims = new Map<string, { width: number; height: number }>();
+  const visitingScopes = new Set<string>();
 
-  for (const s of model.states) {
-    if (s.parentCompoundId && stateById.has(s.parentCompoundId)) {
-      g.setParent(s.id, s.parentCompoundId);
+  const COMPOUND_PAD_X = 32;
+  const COMPOUND_PAD_TOP = 54;
+  const COMPOUND_PAD_BOTTOM = 28;
+
+  /**
+   * Bottom-up non-compound Dagre layout:
+   * 1) Recursively layouts each compound state's children in its own flat Dagre graph
+   *    to determine exact child relative positions and the compound container's bounding box.
+   * 2) Layouts the parent scope in a flat Dagre graph where each compound state is a
+   *    regular sized node — completely avoiding Dagre's compound-edge crash bug.
+   */
+  const layoutScope = (
+    parentId: string | undefined,
+  ): { width: number; height: number } => {
+    const scopeKey = parentId ?? '__root__';
+    if (visitingScopes.has(scopeKey)) {
+      return { width: 320, height: 220 };
     }
-  }
+    visitingScopes.add(scopeKey);
 
-  for (const t of model.transitions) {
-    if (g.hasNode(t.from) && g.hasNode(t.to)) {
-      g.setEdge(t.from, t.to);
+    const scopeStates = model.states.filter((s) => {
+      const validParent =
+        s.parentCompoundId &&
+        stateById.get(s.parentCompoundId)?.kind === 'compound'
+          ? s.parentCompoundId
+          : undefined;
+      return validParent === parentId;
+    });
+
+    if (scopeStates.length === 0) {
+      return { width: 280, height: 180 };
     }
-  }
 
-  dagre.layout(g);
-
-  const absPositions = new Map<
-    string,
-    { x: number; y: number; width: number; height: number }
-  >();
-  for (const s of model.states) {
-    const pos = g.node(s.id);
-    if (pos) {
-      const width = Math.max(pos.width || 160, s.kind === 'compound' ? 280 : 40);
-      const height = Math.max(
-        pos.height || 50,
-        s.kind === 'compound' ? 180 : 40,
-      );
-      absPositions.set(s.id, {
-        x: Math.round(pos.x - width / 2),
-        y: Math.round(pos.y - height / 2),
-        width: Math.round(width),
-        height: Math.round(height),
-      });
-    }
-  }
-
-  const result: Record<string, StoredNodeLayout> = {};
-  for (const s of model.states) {
-    const abs = absPositions.get(s.id);
-    if (!abs) {
-      continue;
-    }
-    if (s.parentCompoundId) {
-      const parentAbs = absPositions.get(s.parentCompoundId);
-      if (parentAbs) {
-        result[s.zdId] = {
-          x: Math.max(20, abs.x - parentAbs.x),
-          y: Math.max(46, abs.y - parentAbs.y),
-          ...(s.kind === 'compound'
-            ? { width: abs.width, height: abs.height }
-            : {}),
-        };
-        continue;
+    // 1) Layout nested compound states first so we know their exact dimensions
+    for (const s of scopeStates) {
+      if (s.kind === 'compound') {
+        const innerDims = layoutScope(s.id);
+        resolvedDims.set(s.id, {
+          width: Math.max(280, innerDims.width),
+          height: Math.max(180, innerDims.height),
+        });
+      } else {
+        resolvedDims.set(s.id, getDefaultStateDimensions(s));
       }
     }
-    result[s.zdId] = {
-      x: abs.x,
-      y: abs.y,
-      ...(s.kind === 'compound'
-        ? { width: abs.width, height: abs.height }
-        : {}),
-    };
-  }
 
+    const scopeIdSet = new Set(scopeStates.map((s) => s.id));
+
+    // Helper: maps any descendant state ID to its direct representative in `scopeStates`
+    const liftToScope = (id: string): string | undefined => {
+      let cur: string | undefined = id;
+      const seen = new Set<string>();
+      while (cur && !seen.has(cur)) {
+        seen.add(cur);
+        if (scopeIdSet.has(cur)) {
+          return cur;
+        }
+        cur = stateById.get(cur)?.parentCompoundId;
+      }
+      return undefined;
+    };
+
+    const g = new dagre.graphlib.Graph();
+    g.setGraph({
+      rankdir: 'TB',
+      nodesep: parentId ? 48 : 68,
+      ranksep: parentId ? 60 : 84,
+      marginx: parentId ? 0 : 40,
+      marginy: parentId ? 0 : 40,
+    });
+    g.setDefaultEdgeLabel(() => ({}));
+
+    for (const s of scopeStates) {
+      const dims = resolvedDims.get(s.id) ?? getDefaultStateDimensions(s);
+      g.setNode(s.id, { width: dims.width, height: dims.height });
+    }
+
+    const addedEdges = new Set<string>();
+    for (const t of model.transitions) {
+      const src = liftToScope(t.from);
+      const dst = liftToScope(t.to);
+      if (src && dst && src !== dst) {
+        const edgeKey = `${src}->${dst}`;
+        if (!addedEdges.has(edgeKey)) {
+          addedEdges.add(edgeKey);
+          g.setEdge(src, dst);
+        }
+      }
+    }
+
+    let layoutSucceeded = true;
+    try {
+      dagre.layout(g);
+    } catch {
+      layoutSucceeded = false;
+    }
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    const rawPositions = new Map<
+      string,
+      { x: number; y: number; width: number; height: number }
+    >();
+
+    scopeStates.forEach((s, idx) => {
+      const dims = resolvedDims.get(s.id) ?? getDefaultStateDimensions(s);
+      const dagreNode = layoutSucceeded ? g.node(s.id) : undefined;
+      const hasValidCoords =
+        dagreNode &&
+        typeof dagreNode.x === 'number' &&
+        Number.isFinite(dagreNode.x) &&
+        typeof dagreNode.y === 'number' &&
+        Number.isFinite(dagreNode.y);
+
+      const x = hasValidCoords
+        ? Math.round(dagreNode.x - dims.width / 2)
+        : (idx % 3) * 240;
+      const y = hasValidCoords
+        ? Math.round(dagreNode.y - dims.height / 2)
+        : Math.floor(idx / 3) * 140;
+
+      rawPositions.set(s.id, {
+        x,
+        y,
+        width: dims.width,
+        height: dims.height,
+      });
+
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x + dims.width);
+      maxY = Math.max(maxY, y + dims.height);
+    });
+
+    const shiftX = parentId ? COMPOUND_PAD_X - minX : 0;
+    const shiftY = parentId ? COMPOUND_PAD_TOP - minY : 0;
+
+    for (const s of scopeStates) {
+      const pos = rawPositions.get(s.id);
+      if (!pos) {
+        continue;
+      }
+      result[s.zdId] = {
+        x: Math.round(pos.x + shiftX),
+        y: Math.round(pos.y + shiftY),
+        ...(s.kind === 'compound'
+          ? { width: pos.width, height: pos.height }
+          : {}),
+      };
+    }
+
+    const contentWidth = Number.isFinite(maxX - minX) ? maxX - minX : 220;
+    const contentHeight = Number.isFinite(maxY - minY) ? maxY - minY : 120;
+
+    return {
+      width: Math.round(contentWidth + COMPOUND_PAD_X * 2),
+      height: Math.round(contentHeight + COMPOUND_PAD_TOP + COMPOUND_PAD_BOTTOM),
+    };
+  };
+
+  layoutScope(undefined);
   return result;
 }
 
