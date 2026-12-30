@@ -9,6 +9,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
+import { useI18n } from '@/i18n';
 import {
   extractMetadataBlock,
   mergeMetadataBlock,
@@ -41,6 +42,8 @@ export function CodeEditorPanel({
   const setHideMetadataComments = store(
     (state) => state.setHideMetadataComments,
   );
+  const { t } = useI18n();
+  const C = t.codeEditor;
 
   const [isDirty, setIsDirty] = useState(false);
 
@@ -254,11 +257,15 @@ export function CodeEditorPanel({
           : 'bg-emerald-50 text-emerald-700 border-emerald-200';
 
   const statusLabel =
-    syntaxError !== null ? 'invalid' : isDirty ? 'syncing' : 'valid';
+    syntaxError !== null
+      ? C.invalidBadge
+      : isDirty
+        ? C.syncingBadge
+        : C.validBadge;
 
   return (
     <section
-      aria-label="Mermaid kod editörü"
+      aria-label={C.regionAria}
       data-editor-theme={effectiveTheme}
       className={[
         'flex h-full min-h-0 flex-col overflow-hidden',
@@ -285,7 +292,7 @@ export function CodeEditorPanel({
               isDark ? 'text-slate-400' : 'text-slate-500',
             ].join(' ')}
           >
-            Script
+            {C.headerTitle}
           </span>
 
           <span
@@ -316,9 +323,9 @@ export function CodeEditorPanel({
               'tabular-nums text-[11px]',
               isDark ? 'text-slate-400' : 'text-slate-500',
             ].join(' ')}
-            aria-label={`Toplam ${lineCount} satır`}
+            aria-label={`${lineCount} ${C.lineCountSuffix}`}
           >
-            {lineCount} satır
+            {lineCount} {C.lineCountSuffix}
           </span>
 
           <button
@@ -326,14 +333,10 @@ export function CodeEditorPanel({
             onClick={handleToggleMetadata}
             aria-pressed={hideMetadataComments}
             aria-label={
-              hideMetadataComments
-                ? '%% metadata yorumlarını göster'
-                : '%% metadata yorumlarını gizle'
+              hideMetadataComments ? C.showMetaTooltip : C.hideMetaTooltip
             }
             title={
-              hideMetadataComments
-                ? '%% metadata yorumlarını göster (gizliyken korunur)'
-                : '%% metadata yorumlarını gizle'
+              hideMetadataComments ? C.showMetaTooltip : C.hideMetaTooltip
             }
             className={[
               'inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[11px] font-mono font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500',
@@ -360,7 +363,7 @@ export function CodeEditorPanel({
                     ? 'bg-sky-400/20 text-sky-200'
                     : 'bg-sky-200/70 text-sky-800',
                 ].join(' ')}
-                aria-label={`${metadataCount} gizli metadata satırı`}
+                aria-label={`${metadataCount} ${C.hiddenMetaCountAriaSuffix}`}
               >
                 {metadataCount}
               </span>

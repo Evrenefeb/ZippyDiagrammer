@@ -10,23 +10,12 @@ import {
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
 import type { AnimationEffect, SimulationStep } from '@/core/schema';
+import { useI18n } from '@/i18n';
 
 export interface SimulationPanelProps {
   readonly store?: BoundDiagramStore;
   readonly className?: string;
 }
-
-const EFFECT_OPTIONS: readonly {
-  readonly value: AnimationEffect;
-  readonly label: string;
-}[] = [
-  { value: 'highlight', label: 'Highlight (Vurgula)' },
-  { value: 'flow', label: 'Flow (Akış)' },
-  { value: 'pulse', label: 'Pulse (Nabız)' },
-  { value: 'glow', label: 'Glow (Parlama)' },
-  { value: 'fade', label: 'Fade (Solma)' },
-  { value: 'dash', label: 'Dash (Kesikli Akış)' },
-];
 
 export function SimulationPanel({
   store = useDiagramStore,
@@ -41,6 +30,19 @@ export function SimulationPanel({
   const updateSimulationStep = store((state) => state.updateSimulationStep);
   const removeSimulationStep = store((state) => state.removeSimulationStep);
   const reorderSimulationSteps = store((state) => state.reorderSimulationSteps);
+  const { t } = useI18n();
+  const S = t.simulationPanel;
+  const effectOptions: readonly {
+    readonly value: AnimationEffect;
+    readonly label: string;
+  }[] = [
+    { value: 'highlight', label: S.effects.highlight },
+    { value: 'flow', label: S.effects.flow },
+    { value: 'pulse', label: S.effects.pulse },
+    { value: 'glow', label: S.effects.glow },
+    { value: 'fade', label: S.effects.fade },
+    { value: 'dash', label: S.effects.dash },
+  ];
 
   const [draggedStepId, setDraggedStepId] = useState<string | null>(null);
   const [dragOverStepId, setDragOverStepId] = useState<string | null>(null);
@@ -175,7 +177,7 @@ export function SimulationPanel({
         <div className="flex items-center gap-2">
           <PlayCircle className="h-4 w-4 text-amber-400" aria-hidden="true" />
           <h2 className="text-sm font-semibold tracking-tight text-slate-100">
-            Simülasyon Adımları
+            {S.title}
           </h2>
           <span
             data-testid="simulation-step-count-badge"
@@ -190,11 +192,11 @@ export function SimulationPanel({
           data-testid="delete-all-simulation-steps-btn"
           disabled={simulationSteps.length === 0}
           onClick={handleDeleteAllSteps}
-          title="Tüm simülasyon adımlarını sil"
+          title={S.deleteAllTitle}
           className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-950/40 px-2.5 py-1 text-xs font-medium text-rose-300 transition hover:border-rose-500/60 hover:bg-rose-950/80 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-35"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Tümünü Sil</span>
+          <span>{S.deleteAll}</span>
         </button>
       </header>
 
@@ -207,12 +209,14 @@ export function SimulationPanel({
             <Sparkles className="h-6 w-6 text-slate-500" aria-hidden="true" />
             <div className="space-y-1">
               <p className="text-xs font-medium text-slate-300">
-                Henüz simülasyon adımı eklenmedi
+                {S.emptyTitle}
               </p>
               <p className="text-[11px] leading-relaxed text-slate-500">
-                Tuvalde bir düğüm/ok seçip <strong className="text-slate-400">Simülasyona Ekle</strong>{' '}
-                diyebilir veya aşağıdaki <strong className="text-slate-400">+</strong>{' '}
-                butonuyla adım ekleyebilirsiniz.
+                {S.emptyHintBefore}{' '}
+                <strong className="text-slate-400">{S.emptyHintAction}</strong>{' '}
+                {S.emptyHintMiddle}{' '}
+                <strong className="text-slate-400">+</strong>{' '}
+                {S.emptyHintAfter}
               </p>
             </div>
           </div>
@@ -220,7 +224,7 @@ export function SimulationPanel({
           <button
             type="button"
             data-testid="add-simulation-step-btn"
-            aria-label="Yeni simülasyon adımı ekle"
+            aria-label={S.addStepAria}
             onClick={handleAddStep}
             className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-700/80 bg-slate-900/30 py-3.5 text-slate-400 transition hover:border-indigo-500/70 hover:bg-indigo-950/30 hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
@@ -259,7 +263,7 @@ export function SimulationPanel({
                 <div className="mb-2.5 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <span
-                      title="Sürükleyerek sırala"
+                      title={S.dragToReorderTitle}
                       className="cursor-grab text-slate-500 hover:text-slate-300 active:cursor-grabbing"
                     >
                       <GripVertical className="h-4 w-4" aria-hidden="true" />
@@ -275,7 +279,7 @@ export function SimulationPanel({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      aria-label={`Adım ${index + 1} yukarı taşı`}
+                      aria-label={`${S.stepTargetAriaPrefix} ${index + 1} ${S.moveUpAria}`}
                       disabled={index === 0}
                       onClick={() => handleMoveStep(index, -1)}
                       className="rounded p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-35"
@@ -284,7 +288,7 @@ export function SimulationPanel({
                     </button>
                     <button
                       type="button"
-                      aria-label={`Adım ${index + 1} aşağı taşı`}
+                      aria-label={`${S.stepTargetAriaPrefix} ${index + 1} ${S.moveDownAria}`}
                       disabled={index === simulationSteps.length - 1}
                       onClick={() => handleMoveStep(index, 1)}
                       className="rounded p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-35"
@@ -293,7 +297,7 @@ export function SimulationPanel({
                     </button>
                     <button
                       type="button"
-                      aria-label={`Adım ${index + 1} sil`}
+                      aria-label={`${S.stepTargetAriaPrefix} ${index + 1} ${S.deleteStepAria}`}
                       onClick={() => removeSimulationStep(step.id, 'system')}
                       className="rounded p-1 text-slate-400 transition hover:bg-rose-950/70 hover:text-rose-300"
                     >
@@ -306,11 +310,11 @@ export function SimulationPanel({
                   {/* Target data-zd-id selector */}
                   <label className="block space-y-1">
                     <span className="text-[11px] font-medium text-slate-400">
-                      Hedef (data-zd-id)
+                      {S.targetLabel}
                     </span>
                     {availableElements.length > 0 ? (
                       <select
-                        aria-label={`Adım ${index + 1} hedef seçici`}
+                        aria-label={`${S.stepTargetAriaPrefix} ${index + 1} ${S.targetLabel}`}
                         value={step.targetId}
                         onChange={(e) =>
                           updateSimulationStep(
@@ -323,7 +327,7 @@ export function SimulationPanel({
                       >
                         {!hasCurrentTargetInList && (
                           <option value={step.targetId}>
-                            {step.targetId} (özel hedef)
+                            {step.targetId} {S.customTargetSuffix}
                           </option>
                         )}
                         {availableElements.map((el) => (
@@ -335,7 +339,7 @@ export function SimulationPanel({
                     ) : (
                       <input
                         type="text"
-                        aria-label={`Adım ${index + 1} hedef kimliği`}
+                        aria-label={`${S.stepTargetAriaPrefix} ${index + 1} ${S.targetLabel}`}
                         value={step.targetId}
                         onChange={(e) => {
                           const nextTarget = e.target.value.trim();
@@ -356,10 +360,10 @@ export function SimulationPanel({
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block space-y-1">
                       <span className="text-[11px] font-medium text-slate-400">
-                        Efekt Türü
+                        {S.effectLabel}
                       </span>
                       <select
-                        aria-label={`Adım ${index + 1} efekt türü`}
+                        aria-label={`${S.stepTargetAriaPrefix} ${index + 1} ${S.stepEffectAriaPrefix}`}
                         value={step.effect}
                         onChange={(e) =>
                           updateSimulationStep(
@@ -370,7 +374,7 @@ export function SimulationPanel({
                         }
                         className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
                       >
-                        {EFFECT_OPTIONS.map((opt) => (
+                        {effectOptions.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
@@ -380,14 +384,14 @@ export function SimulationPanel({
 
                     <label className="block space-y-1">
                       <span className="text-[11px] font-medium text-slate-400">
-                        Süre (ms)
+                        {S.durationLabel}
                       </span>
                       <input
                         type="number"
                         min={100}
                         max={60000}
                         step={100}
-                        aria-label={`Adım ${index + 1} süresi`}
+                        aria-label={`${S.stepTargetAriaPrefix} ${index + 1} ${S.stepDurationAriaPrefix}`}
                         value={step.durationMs}
                         onChange={(e) =>
                           handleDurationChange(step, e.target.value)
@@ -400,11 +404,12 @@ export function SimulationPanel({
                   {/* Optional Caption input */}
                   <label className="block space-y-1">
                     <span className="text-[11px] font-medium text-slate-400">
-                      Açıklama (Opsiyonel Caption)
+                      {S.captionLabel}
                     </span>
                     <CaptionInput
                       value={step.caption ?? ''}
-                      ariaLabel={`Adım ${index + 1} açıklaması`}
+                      ariaLabel={`${S.stepTargetAriaPrefix} ${index + 1} ${S.stepCaptionAriaPrefix}`}
+                      placeholder={S.captionPlaceholder}
                       onCommit={(nextValue) =>
                         handleCaptionCommit(step, nextValue)
                       }
@@ -419,8 +424,8 @@ export function SimulationPanel({
           <button
             type="button"
             data-testid="add-simulation-step-btn"
-            aria-label="Yeni simülasyon adımı ekle"
-            title="Yeni simülasyon adımı ekle"
+            aria-label={S.addStepAria}
+            title={S.addStepAria}
             onClick={handleAddStep}
             className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-700/80 bg-slate-900/30 py-3.5 text-slate-400 transition hover:border-indigo-500/70 hover:bg-indigo-950/30 hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
@@ -435,10 +440,12 @@ export function SimulationPanel({
 function CaptionInput({
   value,
   ariaLabel,
+  placeholder,
   onCommit,
 }: {
   readonly value: string;
   readonly ariaLabel: string;
+  readonly placeholder: string;
   readonly onCommit: (nextValue: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
@@ -451,7 +458,7 @@ function CaptionInput({
       type="text"
       maxLength={500}
       aria-label={ariaLabel}
-      placeholder="Boş bırakılırsa oynatıcıda yer kaplamaz..."
+      placeholder={placeholder}
       value={displayValue}
       onFocus={() => {
         setDraft(value);

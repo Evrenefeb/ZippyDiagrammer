@@ -12,6 +12,7 @@ import {
   sanitizeSvgElement,
 } from '@/components/canvas/mermaidRenderer';
 import { usePanZoom } from '@/components/canvas/usePanZoom';
+import { useI18n } from '@/i18n';
 
 export interface MermaidPreviewPanelProps {
   readonly store?: BoundDiagramStore;
@@ -98,6 +99,8 @@ export function MermaidPreviewPanel({
 }: MermaidPreviewPanelProps) {
   const mermaidSource = store((s) => s.mermaidSource);
   const diagramType = store((s) => s.diagramType);
+  const { t } = useI18n();
+  const P = t.previewPanel;
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const svgHostRef = useRef<HTMLDivElement>(null);
@@ -183,7 +186,7 @@ export function MermaidPreviewPanel({
 
   return (
     <section
-      aria-label="Mermaid önizleme"
+      aria-label={P.regionAria}
       data-testid="mermaid-preview-panel"
       className={[
         'flex h-full min-h-0 flex-col overflow-hidden',
@@ -209,15 +212,15 @@ export function MermaidPreviewPanel({
             isDark ? 'text-slate-400' : 'text-slate-500',
           ].join(' ')}
         >
-          Preview
+          {P.headerTitle}
         </span>
 
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={zoomOut}
-            title="Uzaklaştır"
-            aria-label="Preview uzaklaştır"
+            title={P.zoomOutTitle}
+            aria-label={P.zoomOutAria}
             className={[
               'flex h-6 w-6 items-center justify-center rounded transition',
               isDark
@@ -238,8 +241,8 @@ export function MermaidPreviewPanel({
           <button
             type="button"
             onClick={zoomIn}
-            title="Yakınlaştır"
-            aria-label="Preview yakınlaştır"
+            title={P.zoomInTitle}
+            aria-label={P.zoomInAria}
             className={[
               'flex h-6 w-6 items-center justify-center rounded transition',
               isDark
@@ -252,8 +255,8 @@ export function MermaidPreviewPanel({
           <button
             type="button"
             onClick={handleFit}
-            title="Önizlemeyi sığdır"
-            aria-label="Önizlemeyi sığdır"
+            title={P.fitTitle}
+            aria-label={P.fitAria}
             className={[
               'flex h-6 w-6 items-center justify-center rounded transition',
               isDark
@@ -288,7 +291,7 @@ export function MermaidPreviewPanel({
           <div
             ref={svgHostRef}
             className="pointer-events-none inline-block"
-            aria-label="Mermaid SVG önizleme"
+            aria-label={P.regionAria}
           />
         </div>
 

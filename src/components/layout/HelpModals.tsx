@@ -9,7 +9,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { KEYBOARD_SHORTCUT_GROUPS, TOP_BAR_LABELS } from './menuLabels';
+import { useI18n } from '@/i18n';
 
 export type HelpModalKind = 'shortcuts' | 'mermaid-guide' | 'about' | null;
 
@@ -18,32 +18,33 @@ export interface HelpModalsProps {
   readonly onClose: () => void;
 }
 
-const MERMAID_SNIPPETS: readonly {
-  readonly title: string;
+const MERMAID_SNIPPET_CODES: readonly {
+  readonly key: 'flowchartTitle' | 'sequenceTitle';
   readonly code: string;
 }[] = [
   {
-    title: 'Flowchart — Düğüm Şekilleri & Oklar',
+    key: 'flowchartTitle',
     code: [
       'flowchart TD',
-      '  A[İşlem] --> B{Karar?}',
-      '  B -->|Evet| C([Başarı])',
-      '  B -.->|Hayır| D[(Hata Log)]',
+      '  A[Start] --> B{Valid?}',
+      '  B -->|Yes| C([Success])',
+      '  B -.->|No| D[(Error Log)]',
     ].join('\n'),
   },
   {
-    title: 'Sequence — Katılımcılar & Mesajlar',
+    key: 'sequenceTitle',
     code: [
       'sequenceDiagram',
-      '  participant U as Kullanıcı',
-      '  participant S as Sunucu',
-      '  U->>S: İstek Gönder',
-      '  S-->>U: Yanıt Dön',
+      '  participant C as Client',
+      '  participant S as Server',
+      '  C->>S: Request',
+      '  S-->>C: Response',
     ].join('\n'),
   },
 ];
 
 export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
+  const { t } = useI18n();
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   useEffect(() => {
@@ -91,7 +92,7 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
               <>
                 <Keyboard className="h-4 w-4 text-sky-400" />
                 <h2 className="text-sm font-semibold">
-                  {TOP_BAR_LABELS.help.shortcuts}
+                  {t.topBar.help.shortcuts}
                 </h2>
               </>
             )}
@@ -99,7 +100,7 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
               <>
                 <BookOpen className="h-4 w-4 text-indigo-400" />
                 <h2 className="text-sm font-semibold">
-                  {TOP_BAR_LABELS.help.mermaidGuide}
+                  {t.topBar.help.mermaidGuide}
                 </h2>
               </>
             )}
@@ -107,7 +108,7 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
               <>
                 <Info className="h-4 w-4 text-emerald-400" />
                 <h2 className="text-sm font-semibold">
-                  {TOP_BAR_LABELS.help.about}
+                  {t.topBar.help.about}
                 </h2>
               </>
             )}
@@ -115,7 +116,7 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={t.helpModals.closeAria}
             className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
           >
             <X className="h-4 w-4" />
@@ -126,7 +127,7 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
         <div className="overflow-y-auto p-5">
           {activeModal === 'shortcuts' && (
             <div className="grid gap-4 sm:grid-cols-2">
-              {KEYBOARD_SHORTCUT_GROUPS.map((group) => (
+              {t.helpModals.shortcutGroups.map((group) => (
                 <div
                   key={group.title}
                   className="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5"
@@ -155,18 +156,18 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
           {activeModal === 'mermaid-guide' && (
             <div className="space-y-4">
               <p className="text-xs leading-relaxed text-slate-300">
-                Zippy Diagrammer, standart Mermaid sözdizimini canlı olarak görselleştirir
-                ve deterministik <code className="rounded bg-slate-800 px-1 py-0.5 text-sky-300">data-zd-id</code>{' '}
-                kimlikleriyle animasyon ve adım adım simülasyon bağlar.
+                {t.helpModals.mermaidIntroBefore}{' '}
+                <code className="rounded bg-slate-800 px-1 py-0.5 text-sky-300">data-zd-id</code>{' '}
+                {t.helpModals.mermaidIntroAfter}
               </p>
-              {MERMAID_SNIPPETS.map((snippet, idx) => (
+              {MERMAID_SNIPPET_CODES.map((snippet, idx) => (
                 <div
-                  key={snippet.title}
+                  key={snippet.key}
                   className="overflow-hidden rounded-lg border border-slate-800 bg-slate-950"
                 >
                   <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
                     <span className="text-xs font-medium text-slate-200">
-                      {snippet.title}
+                      {t.helpModals.mermaidSnippets[snippet.key]}
                     </span>
                     <button
                       type="button"
@@ -176,12 +177,12 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
                       {copiedIdx === idx ? (
                         <>
                           <Check className="h-3 w-3 text-emerald-400" />
-                          <span>Kopyalandı</span>
+                          <span>{t.helpModals.copied}</span>
                         </>
                       ) : (
                         <>
                           <Copy className="h-3 w-3 text-slate-400" />
-                          <span>Kopyala</span>
+                          <span>{t.helpModals.copy}</span>
                         </>
                       )}
                     </button>
@@ -205,21 +206,15 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
                     Zippy Diagrammer
                   </div>
                   <div className="text-xs text-slate-400">
-                    Sürüm v0.5.0 · MIT Lisansı · Local-First
+                    v0.9.0 · MIT · {t.helpModals.aboutTagline}
                   </div>
                 </div>
               </div>
               <p className="text-xs leading-relaxed text-slate-300">
-                Mermaid tabanlı, canlı kod + görsel tuval hibrit editörü. Otomatik
-                animasyonlar, adım adım simülasyonlar, Açık / Koyu görünüm modu,
-                yapay zeka dostu <code className="text-sky-300">.json</code> /{' '}
-                <code className="text-sky-300">.md</code> ve Obsidian uyumlu{' '}
-                <code className="text-sky-300">&lt;script&gt;</code> içermeyen{' '}
-                <code className="text-sky-300">.svg</code> dışa aktarma desteği sunar.
+                {t.helpModals.aboutDescription}
               </p>
               <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-[11px] text-slate-400">
-                Tüm verileriniz yalnızca tarayıcınızın yerel depolamasında saklanır;
-                harici sunucu veya bulut bağlantısı kullanılmaz.
+                {t.helpModals.localPrivacyNote}
               </div>
             </div>
           )}
@@ -242,6 +237,7 @@ export function ConfirmActionDialog({
   readonly pending: ConfirmActionState | null;
   readonly onCancel: () => void;
 }) {
+  const { t } = useI18n();
   useEffect(() => {
     if (!pending) {
       return;
@@ -292,7 +288,7 @@ export function ConfirmActionDialog({
             onClick={onCancel}
             className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
           >
-            {TOP_BAR_LABELS.confirm.cancel}
+            {t.topBar.confirm.cancel}
           </button>
           <button
             type="button"
@@ -303,7 +299,7 @@ export function ConfirmActionDialog({
             }}
             className="rounded-md bg-rose-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-rose-500"
           >
-            {TOP_BAR_LABELS.confirm.confirm}
+            {t.topBar.confirm.confirm}
           </button>
         </div>
       </div>

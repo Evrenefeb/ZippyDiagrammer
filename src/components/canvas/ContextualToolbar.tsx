@@ -19,7 +19,8 @@ import {
   X,
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
-import type { DiagramElement, DiagramElementKind } from '@/core/contracts';
+import { useI18n } from '@/i18n';
+import type { DiagramElement } from '@/core/contracts';
 import type { AnimationEffect } from '@/core/schema';
 
 export interface ElementAnchorRect {
@@ -40,26 +41,6 @@ type ActivePanel = 'none' | 'add-node' | 'edit-label' | 'animation';
 
 const TOOLBAR_MARGIN_PX = 12;
 const TOOLBAR_GAP_PX = 10;
-
-const KIND_LABELS: Readonly<Record<DiagramElementKind, string>> = {
-  node: 'Düğüm',
-  edge: 'Bağlantı',
-  participant: 'Katılımcı',
-  message: 'Mesaj',
-  subgraph: 'Alt Grafik',
-};
-
-const ANIMATION_EFFECTS: ReadonlyArray<{
-  readonly effect: AnimationEffect;
-  readonly label: string;
-}> = [
-  { effect: 'flow', label: 'Akış' },
-  { effect: 'pulse', label: 'Nabız' },
-  { effect: 'glow', label: 'Parıltı' },
-  { effect: 'fade', label: 'Solma' },
-  { effect: 'highlight', label: 'Vurgu' },
-  { effect: 'dash', label: 'Kesik Çizgi' },
-];
 
 function stopEvent(
   event: MouseEvent | PointerEvent | WheelEvent,
@@ -91,11 +72,24 @@ export function ContextualToolbar({
     (rule) => rule.id === ruleId || rule.targetId === element.zdId,
   );
 
+  const { t } = useI18n();
+  const CT = t.canvasToolbar;
   const [activePanel, setActivePanel] = useState<ActivePanel>('none');
-  const [newNodeLabel, setNewNodeLabel] = useState('Yeni Adım');
+  const [newNodeLabel, setNewNodeLabel] = useState(CT.defaultNewNodeLabel);
   const [editLabel, setEditLabel] = useState(element.label);
   const [actionError, setActionError] = useState<string | null>(null);
   const [simAdded, setSimAdded] = useState(false);
+  const animEffects: ReadonlyArray<{
+    readonly effect: AnimationEffect;
+    readonly label: string;
+  }> = [
+    { effect: 'flow', label: t.simulationPanel.effects.flow },
+    { effect: 'pulse', label: t.simulationPanel.effects.pulse },
+    { effect: 'glow', label: t.simulationPanel.effects.glow },
+    { effect: 'fade', label: t.simulationPanel.effects.fade },
+    { effect: 'highlight', label: t.simulationPanel.effects.highlight },
+    { effect: 'dash', label: t.simulationPanel.effects.dash },
+  ];
 
   const toolbarRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -173,7 +167,7 @@ export function ContextualToolbar({
       return;
     }
     if (panel === 'add-node') {
-      setNewNodeLabel('Yeni Adım');
+      setNewNodeLabel(CT.defaultNewNodeLabel);
     } else if (panel === 'edit-label') {
       setEditLabel(element.label);
     }
@@ -182,7 +176,7 @@ export function ContextualToolbar({
 
   const handleAddNodeSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const label = newNodeLabel.trim() || 'Yeni Adım';
+    const label = newNodeLabel.trim() || CT.defaultNewNodeLabel;
     const result = applyCanvasMutation(
       {
         type: 'add-connected-node',
@@ -203,7 +197,7 @@ export function ContextualToolbar({
     event.preventDefault();
     const label = editLabel.trim();
     if (!label) {
-      setActionError('Etiket boş olamaz.');
+      setActionError(CT.emptyLabelError);
       return;
     }
     const result = applyCanvasMutation(
@@ -297,7 +291,7 @@ export function ContextualToolbar({
     <div
       ref={toolbarRef}
       role="toolbar"
-      aria-label="Seçili öğe araç çubuğu"
+      aria-label={CT.toolbarAria}
       data-testid="contextual-toolbar"
       data-zd-no-pan="true"
       onPointerDown={stopEvent}
@@ -313,7 +307,7 @@ export function ContextualToolbar({
           className="mr-0.5 flex max-w-[140px] items-center gap-1.5 border-r border-slate-200 pr-2 pl-1 dark:border-slate-700"
         >
           <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-slate-600 uppercase dark:bg-slate-800 dark:text-slate-300">
-            {KIND_LABELS[element.kind]}
+            {CT.kinds[element.kind]}
           </span>
           <span className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
             {element.label || element.zdId}
@@ -324,7 +318,7 @@ export function ContextualToolbar({
           type="button"
           onClick={() => togglePanel('add-node')}
           aria-expanded={activePanel === 'add-node'}
-          title="Bağlı Düğüm Ekle"
+          title={CT.addConnectedNode}
           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
             activePanel === 'add-node'
               ? 'bg-blue-600 text-white'
@@ -332,14 +326,14 @@ export function ContextualToolbar({
           }`}
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Bağlı Düğüm Ekle</span>
+          <span className="hidden sm:inline">{CT.addConnectedNode}</span>
         </button>
 
         <button
           type="button"
           onClick={() => togglePanel('edit-label')}
           aria-expanded={activePanel === 'edit-label'}
-          title="Etiket Düzenle"
+          title={CT.editLabel}
           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
             activePanel === 'edit-label'
               ? 'bg-blue-600 text-white'
@@ -347,14 +341,14 @@ export function ContextualToolbar({
           }`}
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Etiket Düzenle</span>
+          <span className="hidden sm:inline">{CT.editLabel}</span>
         </button>
 
         <button
           type="button"
           onClick={() => togglePanel('animation')}
           aria-expanded={activePanel === 'animation'}
-          title="Animasyon Seç"
+          title={CT.chooseAnimation}
           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
             activePanel === 'animation'
               ? 'bg-blue-600 text-white'
@@ -364,13 +358,13 @@ export function ContextualToolbar({
           }`}
         >
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Animasyon Seç</span>
+          <span className="hidden sm:inline">{CT.chooseAnimation}</span>
         </button>
 
         <button
           type="button"
           onClick={handleAddSimulationStep}
-          title="Simülasyona Ekle"
+          title={CT.addToSimulation}
           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
             simAdded
               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
@@ -383,7 +377,7 @@ export function ContextualToolbar({
             <ListPlus className="h-3.5 w-3.5" aria-hidden="true" />
           )}
           <span className="hidden sm:inline">
-            {simAdded ? 'Eklendi' : 'Simülasyona Ekle'}
+            {simAdded ? '✓' : CT.addToSimulation}
           </span>
         </button>
 
@@ -392,12 +386,12 @@ export function ContextualToolbar({
         <button
           type="button"
           onClick={handleDelete}
-          aria-label="Sil"
-          title="Sil"
+          aria-label={CT.delete}
+          title={CT.delete}
           className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Sil</span>
+          <span className="hidden sm:inline">{CT.delete}</span>
         </button>
       </div>
 
@@ -412,20 +406,20 @@ export function ContextualToolbar({
             value={newNodeLabel}
             onChange={(e) => setNewNodeLabel(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Yeni düğüm etiketi"
-            aria-label="Yeni düğüm etiketi"
+            placeholder={CT.newNodePlaceholder}
+            aria-label={CT.newNodePlaceholder}
             className="min-w-[160px] flex-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
           />
           <button
             type="submit"
             className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-700"
           >
-            Ekle
+            {CT.addBtn}
           </button>
           <button
             type="button"
             onClick={() => setActivePanel('none')}
-            aria-label="Vazgeç"
+            aria-label={CT.cancelAria}
             className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -444,20 +438,20 @@ export function ContextualToolbar({
             value={editLabel}
             onChange={(e) => setEditLabel(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Etiket"
-            aria-label="Öğe etiketi"
+            placeholder={CT.editLabelPlaceholder}
+            aria-label={CT.editLabelPlaceholder}
             className="min-w-[160px] flex-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
           />
           <button
             type="submit"
             className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-700"
           >
-            Kaydet
+            {CT.saveBtn}
           </button>
           <button
             type="button"
             onClick={() => setActivePanel('none')}
-            aria-label="Vazgeç"
+            aria-label={CT.cancelAria}
             className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -468,11 +462,11 @@ export function ContextualToolbar({
       {activePanel === 'animation' && (
         <div
           role="menu"
-          aria-label="Animasyon efektleri"
+          aria-label={CT.chooseAnimation}
           className="flex flex-col gap-1.5 border-t border-slate-200 pt-1.5 dark:border-slate-700"
         >
           <div className="grid grid-cols-3 gap-1">
-            {ANIMATION_EFFECTS.map(({ effect, label }) => {
+            {animEffects.map(({ effect, label }) => {
               const isSelected = existingRule?.effect === effect;
               return (
                 <button
@@ -497,7 +491,7 @@ export function ContextualToolbar({
               onClick={handleRemoveAnimation}
               className="rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
             >
-              Animasyonu Kaldır
+              {CT.removeAnimation}
             </button>
           )}
         </div>

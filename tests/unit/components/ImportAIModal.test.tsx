@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDiagramStore } from '@/app/store';
 import { useProjectStore } from '@/app/store/useProjectStore';
 import { ImportAIModal } from '@/components/modals/ImportAIModal';
+import { useLocaleStore } from '@/i18n';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const validDiagramRaw = readFileSync(
@@ -26,6 +27,7 @@ const sampleSequenceMmd = readFileSync(
 
 function resetProjectStore(): void {
   window.localStorage.clear();
+  useLocaleStore.getState().setLocale('tr');
   useProjectStore.setState({
     isProjectInitialized: false,
     activeProject: null,

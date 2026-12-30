@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDiagramStore } from '@/app/store';
 import { PlaybackDock } from '@/components/controls/PlaybackDock';
 import { DATA_ZD_ID_ATTR } from '@/core/contracts';
 import { createAnimatorEngine } from '@/engine/animator';
 import { createSimulatorEngine } from '@/engine/simulator';
+import { useLocaleStore } from '@/i18n';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -26,6 +27,10 @@ function buildTestSvg(): SVGSVGElement {
 }
 
 describe('M3.3 — PlaybackDock (Dual-Mode Animation & Step Simulation Controls)', () => {
+  beforeEach(() => {
+    useLocaleStore.getState().setLocale('tr');
+  });
+
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

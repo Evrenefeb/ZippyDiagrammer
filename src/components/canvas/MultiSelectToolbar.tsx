@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Check, ListPlus, Sparkles, Trash2, X } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
+import { useI18n } from '@/i18n';
 import type { DiagramElement } from '@/core/contracts';
 import type { AnimationEffect } from '@/core/schema';
 import type { ElementAnchorRect } from './ContextualToolbar';
@@ -23,18 +24,6 @@ export interface MultiSelectToolbarProps {
 
 const TOOLBAR_MARGIN_PX = 12;
 const TOOLBAR_GAP_PX = 10;
-
-const ANIMATION_EFFECTS: ReadonlyArray<{
-  readonly effect: AnimationEffect;
-  readonly label: string;
-}> = [
-  { effect: 'flow', label: 'Akış' },
-  { effect: 'pulse', label: 'Nabız' },
-  { effect: 'glow', label: 'Parıltı' },
-  { effect: 'fade', label: 'Solma' },
-  { effect: 'highlight', label: 'Vurgu' },
-  { effect: 'dash', label: 'Kesik Çizgi' },
-];
 
 function stopEvent(event: MouseEvent | PointerEvent | WheelEvent): void {
   event.stopPropagation();
@@ -60,6 +49,19 @@ export function MultiSelectToolbar({
   const [showAnimMenu, setShowAnimMenu] = useState(false);
   const [simAdded, setSimAdded] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { t } = useI18n();
+  const CT = t.canvasToolbar;
+  const animEffects: ReadonlyArray<{
+    readonly effect: AnimationEffect;
+    readonly label: string;
+  }> = [
+    { effect: 'flow', label: t.simulationPanel.effects.flow },
+    { effect: 'pulse', label: t.simulationPanel.effects.pulse },
+    { effect: 'glow', label: t.simulationPanel.effects.glow },
+    { effect: 'fade', label: t.simulationPanel.effects.fade },
+    { effect: 'highlight', label: t.simulationPanel.effects.highlight },
+    { effect: 'dash', label: t.simulationPanel.effects.dash },
+  ];
 
   const toolbarRef = useRef<HTMLDivElement>(null);
   const simTimerRef = useRef<number | null>(null);
@@ -205,7 +207,7 @@ export function MultiSelectToolbar({
     <div
       ref={toolbarRef}
       role="toolbar"
-      aria-label="Çoklu seçim araç çubuğu"
+      aria-label={CT.multiToolbarAria}
       data-testid="multi-select-toolbar"
       data-zd-no-pan="true"
       onPointerDown={stopEvent}
@@ -216,7 +218,7 @@ export function MultiSelectToolbar({
     >
       <div className="flex items-center gap-1">
         <span className="rounded-md bg-sky-500/15 px-2 py-1 font-semibold text-sky-300">
-          {elements.length} öğe seçili
+          {elements.length} {CT.selectedSuffix}
         </span>
 
         <div className="mx-0.5 h-4 w-px bg-slate-700" />
@@ -231,7 +233,7 @@ export function MultiSelectToolbar({
           }`}
         >
           <Sparkles className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
-          <span>Animasyon Seç</span>
+          <span>{CT.chooseAnimation}</span>
         </button>
 
         <button
@@ -242,12 +244,12 @@ export function MultiSelectToolbar({
           {simAdded ? (
             <>
               <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-              <span className="text-emerald-300">Eklendi</span>
+              <span className="text-emerald-300">✓</span>
             </>
           ) : (
             <>
               <ListPlus className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-              <span>Simülasyona Ekle</span>
+              <span>{CT.addToSimulation}</span>
             </>
           )}
         </button>
@@ -258,13 +260,13 @@ export function MultiSelectToolbar({
           className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium text-rose-300 transition hover:bg-rose-950/70 hover:text-rose-200"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Sil</span>
+          <span>{CT.delete}</span>
         </button>
 
         <button
           type="button"
-          aria-label="Seçimi temizle"
-          title="Seçimi temizle (Esc)"
+          aria-label={CT.clearSelectionAria}
+          title={CT.clearSelectionTitle}
           onClick={onClearSelection}
           className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200"
         >
@@ -274,7 +276,7 @@ export function MultiSelectToolbar({
 
       {showAnimMenu && (
         <div className="flex flex-wrap items-center gap-1 border-t border-slate-800 pt-1.5">
-          {ANIMATION_EFFECTS.map(({ effect, label }) => (
+          {animEffects.map(({ effect, label }) => (
             <button
               key={effect}
               type="button"

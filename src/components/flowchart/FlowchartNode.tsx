@@ -1,6 +1,7 @@
 import { memo, useState, type CSSProperties } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { DATA_ZD_ID_ATTR, DATA_ZD_KIND_ATTR } from '@/core/contracts';
+import { useI18n } from '@/i18n';
 import type {
   FlowchartNodeStyle,
   FlowchartVisualShape,
@@ -162,6 +163,7 @@ export const FlowchartNode = memo(function FlowchartNode({
 }: NodeProps<FlowchartRfNode>) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(data.label);
+  const { t } = useI18n();
 
   const fill = data.customStyle?.fill ?? 'var(--zd-node-bg, #ffffff)';
   const stroke = data.customStyle?.stroke ?? 'var(--zd-node-border, #334155)';
@@ -238,7 +240,7 @@ export const FlowchartNode = memo(function FlowchartNode({
           <input
             type="text"
             autoFocus
-            aria-label="Düğüm etiketi düzenle"
+            aria-label={t.canvasToolbar.editLabel}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commitRename}

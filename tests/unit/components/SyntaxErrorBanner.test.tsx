@@ -2,10 +2,11 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDiagramStore } from '@/app/store';
 import { SyntaxErrorBanner } from '@/components/controls/SyntaxErrorBanner';
 import type { ParsedDiagram } from '@/core/contracts';
+import { useLocaleStore } from '@/i18n';
 
 function makeValidParsedDiagram(rawSource: string): ParsedDiagram {
   return {
@@ -21,6 +22,10 @@ function makeValidParsedDiagram(rawSource: string): ParsedDiagram {
 }
 
 describe('SyntaxErrorBanner', () => {
+  beforeEach(() => {
+    useLocaleStore.getState().setLocale('tr');
+  });
+
   afterEach(() => {
     cleanup();
   });

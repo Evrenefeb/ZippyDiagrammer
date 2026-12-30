@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 import { NodeResizer, type Node, type NodeProps } from '@xyflow/react';
 import { DATA_ZD_ID_ATTR, DATA_ZD_KIND_ATTR } from '@/core/contracts';
+import { useI18n } from '@/i18n';
 
 export interface SubgraphNodeData extends Record<string, unknown> {
   readonly subgraphId: string;
@@ -17,6 +18,7 @@ export const SubgraphNode = memo(function SubgraphNode({
 }: NodeProps<SubgraphRfNode>) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(data.title);
+  const { t } = useI18n();
 
   const commit = () => {
     setEditing(false);
@@ -59,7 +61,7 @@ export const SubgraphNode = memo(function SubgraphNode({
           <input
             type="text"
             autoFocus
-            aria-label="Subgraph başlığı düzenle"
+            aria-label={t.flowchartPalette.editSubgraphTitleAria}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}

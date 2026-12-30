@@ -12,6 +12,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Globe,
   Moon,
   Pencil,
   Redo2,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
 import { useProjectStore } from '@/app/store/useProjectStore';
+import { useI18n } from '@/i18n';
 import { defaultAdapterRegistry } from '@/core/adapters';
 import { parseImportedProjectJson } from '@/core/export/projectExporter';
 import type { DiagramType } from '@/core/schema';
@@ -49,7 +51,6 @@ import {
   FLOWCHART_DIRECTION_OPTIONS,
   GRID_COLOR_PRESETS,
   GRID_SIZE_PRESETS,
-  TOP_BAR_LABELS,
   type DiagramTemplatePreset,
 } from './menuLabels';
 
@@ -72,16 +73,8 @@ type TopMenuKey =
   | 'run'
   | 'help'
   | 'quick-type'
+  | 'language'
   | null;
-
-const DIAGRAM_EXPORT_OPTIONS: readonly {
-  readonly format: ExportFormat;
-  readonly label: string;
-}[] = [
-  { format: 'json', label: TOP_BAR_LABELS.diagram.exportJson },
-  { format: 'md', label: TOP_BAR_LABELS.diagram.exportMd },
-  { format: 'svg', label: TOP_BAR_LABELS.diagram.exportSvg },
-];
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) {
@@ -257,6 +250,16 @@ export function TopBar({
 
   const hasActiveProject = activeProject !== null;
   const isDark = activeThemeId === 'dark-neon';
+  const { t, locale, setLocale, availableLocales } = useI18n();
+  const L = t.topBar;
+  const diagramExportOptions: readonly {
+    readonly format: ExportFormat;
+    readonly label: string;
+  }[] = [
+    { format: 'json', label: L.diagram.exportJson },
+    { format: 'md', label: L.diagram.exportMd },
+    { format: 'svg', label: L.diagram.exportSvg },
+  ];
 
   const [openMenu, setOpenMenu] = useState<TopMenuKey>(null);
   const [editingTarget, setEditingTarget] = useState<'diagram' | 'project' | null>(
@@ -400,8 +403,8 @@ export function TopBar({
   const handleSaveProject = useCallback(() => {
     setOpenMenu(null);
     saveActiveProject();
-    showToast(TOP_BAR_LABELS.toasts.saved);
-  }, [saveActiveProject, showToast]);
+    showToast(L.toasts.saved);
+  }, [L.toasts.saved, saveActiveProject, showToast]);
 
   const handleProjectFileImport = async (
     event: ChangeEvent<HTMLInputElement>,
@@ -415,13 +418,13 @@ export function TopBar({
       const text = await file.text();
       const parsed = parseImportedProjectJson(text);
       if (!parsed.ok) {
-        showToast(TOP_BAR_LABELS.toasts.projectImportError);
+        showToast(L.toasts.projectImportError);
         return;
       }
       importProject(parsed.project);
-      showToast(TOP_BAR_LABELS.toasts.projectImported);
+      showToast(L.toasts.projectImported);
     } catch {
-      showToast(TOP_BAR_LABELS.toasts.projectImportError);
+      showToast(L.toasts.projectImportError);
     }
   };
 
@@ -441,16 +444,16 @@ export function TopBar({
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(mermaidSource);
     }
-    showToast(TOP_BAR_LABELS.toasts.mermaidCopied);
-  }, [mermaidSource, showToast]);
+    showToast(L.toasts.mermaidCopied);
+  }, [L.toasts.mermaidCopied, mermaidSource, showToast]);
 
   const handleCopyPrompt = useCallback(() => {
     setOpenMenu(null);
     if (onCopyPromptTemplate) {
       onCopyPromptTemplate();
-      showToast(TOP_BAR_LABELS.toasts.promptCopied);
+      showToast(L.toasts.promptCopied);
     }
-  }, [onCopyPromptTemplate, showToast]);
+  }, [L.toasts.promptCopied, onCopyPromptTemplate, showToast]);
 
   const handleExportDiagramClick = useCallback(
     (format: ExportFormat) => {
@@ -544,8 +547,8 @@ export function TopBar({
   const handleResetToDefaultTemplate = useCallback(() => {
     setOpenMenu(null);
     setPendingConfirm({
-      title: TOP_BAR_LABELS.confirm.resetTemplateTitle,
-      message: TOP_BAR_LABELS.confirm.resetTemplateMessage,
+      title: L.confirm.resetTemplateTitle,
+      message: L.confirm.resetTemplateMessage,
       onConfirm: () => {
         defaultAnimatorEngine.stop();
         defaultSimulatorEngine.reset();
@@ -565,6 +568,8 @@ export function TopBar({
       },
     });
   }, [
+    L.confirm.resetTemplateMessage,
+    L.confirm.resetTemplateTitle,
     diagramType,
     removeAnimationRule,
     removeSimulationStep,
@@ -576,8 +581,8 @@ export function TopBar({
   const handleClearAnimations = useCallback(() => {
     setOpenMenu(null);
     setPendingConfirm({
-      title: TOP_BAR_LABELS.confirm.clearAnimationsTitle,
-      message: TOP_BAR_LABELS.confirm.clearAnimationsMessage,
+      title: L.confirm.clearAnimationsTitle,
+      message: L.confirm.clearAnimationsMessage,
       onConfirm: () => {
         defaultAnimatorEngine.stop();
         const ids = store.getState().animation.rules.map((r) => r.id);
@@ -586,13 +591,18 @@ export function TopBar({
         }
       },
     });
-  }, [removeAnimationRule, store]);
+  }, [
+    L.confirm.clearAnimationsMessage,
+    L.confirm.clearAnimationsTitle,
+    removeAnimationRule,
+    store,
+  ]);
 
   const handleClearSimulations = useCallback(() => {
     setOpenMenu(null);
     setPendingConfirm({
-      title: TOP_BAR_LABELS.confirm.clearSimulationsTitle,
-      message: TOP_BAR_LABELS.confirm.clearSimulationsMessage,
+      title: L.confirm.clearSimulationsTitle,
+      message: L.confirm.clearSimulationsMessage,
       onConfirm: () => {
         defaultSimulatorEngine.reset();
         const ids = store.getState().simulationSteps.map((s) => s.id);
@@ -601,18 +611,27 @@ export function TopBar({
         }
       },
     });
-  }, [removeSimulationStep, store]);
+  }, [
+    L.confirm.clearSimulationsMessage,
+    L.confirm.clearSimulationsTitle,
+    removeSimulationStep,
+    store,
+  ]);
 
   const handleDeleteCurrentProject = useCallback(() => {
     setOpenMenu(null);
     setPendingConfirm({
-      title: TOP_BAR_LABELS.confirm.deleteProjectTitle,
-      message: TOP_BAR_LABELS.confirm.deleteProjectMessage,
+      title: L.confirm.deleteProjectTitle,
+      message: L.confirm.deleteProjectMessage,
       onConfirm: () => {
         deleteActiveProject();
       },
     });
-  }, [deleteActiveProject]);
+  }, [
+    L.confirm.deleteProjectMessage,
+    L.confirm.deleteProjectTitle,
+    deleteActiveProject,
+  ]);
 
   // Global conflict-free keyboard shortcuts
   useEffect(() => {
@@ -797,13 +816,13 @@ export function TopBar({
     return (
       <>
         <MenuItem
-          label={TOP_BAR_LABELS.diagram.newDiagram}
+          label={L.diagram.newDiagram}
           shortcut={shortcutNew}
           disabled={!hasActiveProject}
           onClick={() => handleAddDiagram(targetType)}
         />
         <MenuItem
-          label={TOP_BAR_LABELS.diagram.importDiagram}
+          label={L.diagram.importDiagram}
           disabled={!hasActiveProject}
           onClick={() => {
             setOpenMenu(null);
@@ -811,10 +830,10 @@ export function TopBar({
           }}
         />
         <SubMenuItem
-          label={TOP_BAR_LABELS.diagram.exportDiagram}
+          label={L.diagram.exportDiagram}
           disabled={!isActiveType || !onExport}
         >
-          {DIAGRAM_EXPORT_OPTIONS.map((opt) => (
+          {diagramExportOptions.map((opt) => (
             <MenuItem
               key={opt.format}
               label={opt.label}
@@ -826,7 +845,7 @@ export function TopBar({
             <>
               <MenuSeparator />
               <MenuItem
-                label={TOP_BAR_LABELS.diagram.copyPrompt}
+                label={L.diagram.copyPrompt}
                 onClick={handleCopyPrompt}
               />
             </>
@@ -854,7 +873,7 @@ export function TopBar({
         {/* LEFT: Brand icon + 6 native desktop menus */}
         <div className="flex shrink-0 items-center gap-1">
           <span
-            title={TOP_BAR_LABELS.brandName}
+            title={L.brandName}
             aria-hidden="true"
             className="mr-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-sm shadow-sky-950/50"
           >
@@ -863,7 +882,7 @@ export function TopBar({
 
           <nav
             role="menubar"
-            aria-label="Ana menü çubuğu"
+            aria-label={L.mainMenuAria}
             className="flex items-center gap-0.5"
           >
             {/* 1. DOSYA (Strictly Project Operations) */}
@@ -877,17 +896,17 @@ export function TopBar({
                 onMouseEnter={() => handleMenuTriggerHover('file')}
                 className={menuButtonClass('file')}
               >
-                {TOP_BAR_LABELS.menus.file}
+                {L.menus.file}
               </button>
 
               {openMenu === 'file' && (
                 <div
                   role="menu"
-                  aria-label={TOP_BAR_LABELS.menus.file}
+                  aria-label={L.menus.file}
                   className="absolute top-full left-0 z-40 mt-1.5 w-64 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
                 >
                   <MenuItem
-                    label={TOP_BAR_LABELS.file.newProject}
+                    label={L.file.newProject}
                     onClick={() => {
                       setOpenMenu(null);
                       createProject();
@@ -895,11 +914,11 @@ export function TopBar({
                   />
 
                   <SubMenuItem
-                    label={`${TOP_BAR_LABELS.file.savedProjects} (${savedProjects.length})`}
+                    label={`${L.file.savedProjects} (${savedProjects.length})`}
                   >
                     {savedProjects.length === 0 ? (
                       <p className="px-2.5 py-2 text-xs text-slate-500">
-                        {TOP_BAR_LABELS.file.noSavedProjects}
+                        {L.file.noSavedProjects}
                       </p>
                     ) : (
                       <div className="max-h-60 space-y-0.5 overflow-y-auto">
@@ -957,13 +976,13 @@ export function TopBar({
                   </SubMenuItem>
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.file.saveProject}
+                    label={L.file.saveProject}
                     shortcut="Ctrl+S"
                     disabled={!hasActiveProject}
                     onClick={handleSaveProject}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.file.renameProject}
+                    label={L.file.renameProject}
                     disabled={!hasActiveProject}
                     onClick={startProjectTitleEdit}
                   />
@@ -971,7 +990,7 @@ export function TopBar({
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.file.importProject}
+                    label={L.file.importProject}
                     onClick={() => {
                       setOpenMenu(null);
                       projectFileInputRef.current?.click();
@@ -979,16 +998,16 @@ export function TopBar({
                   />
 
                   <SubMenuItem
-                    label={TOP_BAR_LABELS.file.exportProject}
+                    label={L.file.exportProject}
                     disabled={!hasActiveProject || !onExportProject}
                   >
                     <MenuItem
-                      label={TOP_BAR_LABELS.file.exportProjectJson}
+                      label={L.file.exportProjectJson}
                       disabled={!onExportProject}
                       onClick={() => handleExportProjectClick('project-json')}
                     />
                     <MenuItem
-                      label={TOP_BAR_LABELS.file.exportProjectMd}
+                      label={L.file.exportProjectMd}
                       disabled={!onExportProject}
                       onClick={() => handleExportProjectClick('project-md')}
                     />
@@ -997,7 +1016,7 @@ export function TopBar({
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.file.deleteProject}
+                    label={L.file.deleteProject}
                     disabled={!hasActiveProject}
                     danger
                     onClick={handleDeleteCurrentProject}
@@ -1017,17 +1036,17 @@ export function TopBar({
                 onMouseEnter={() => handleMenuTriggerHover('edit')}
                 className={menuButtonClass('edit')}
               >
-                {TOP_BAR_LABELS.menus.edit}
+                {L.menus.edit}
               </button>
 
               {openMenu === 'edit' && (
                 <div
                   role="menu"
-                  aria-label={TOP_BAR_LABELS.menus.edit}
+                  aria-label={L.menus.edit}
                   className="absolute top-full left-0 z-40 mt-1.5 w-64 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
                 >
                   <MenuItem
-                    label={TOP_BAR_LABELS.edit.undo}
+                    label={L.edit.undo}
                     shortcut="Ctrl+Z"
                     disabled={!canUndo}
                     onClick={() => {
@@ -1036,7 +1055,7 @@ export function TopBar({
                     }}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.edit.redo}
+                    label={L.edit.redo}
                     shortcut="Ctrl+Y"
                     disabled={!canRedo}
                     onClick={() => {
@@ -1048,12 +1067,12 @@ export function TopBar({
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.edit.copyMermaid}
+                    label={L.edit.copyMermaid}
                     shortcut="Alt+Shift+C"
                     onClick={handleCopyMermaid}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.edit.deleteSelected}
+                    label={L.edit.deleteSelected}
                     shortcut="Delete"
                     disabled={!selectedElementId}
                     onClick={handleDeleteSelected}
@@ -1062,7 +1081,7 @@ export function TopBar({
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.edit.autoLayout}
+                    label={L.edit.autoLayout}
                     disabled={diagramType !== 'flowchart'}
                     onClick={() => {
                       setOpenMenu(null);
@@ -1070,13 +1089,13 @@ export function TopBar({
                     }}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.edit.clearAnimations}
+                    label={L.edit.clearAnimations}
                     disabled={animation.rules.length === 0}
                     danger
                     onClick={handleClearAnimations}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.edit.clearSimulations}
+                    label={L.edit.clearSimulations}
                     disabled={simulationSteps.length === 0}
                     danger
                     onClick={handleClearSimulations}
@@ -1096,40 +1115,40 @@ export function TopBar({
                 onMouseEnter={() => handleMenuTriggerHover('diagram')}
                 className={menuButtonClass('diagram')}
               >
-                {TOP_BAR_LABELS.menus.diagram}
+                {L.menus.diagram}
               </button>
 
               {openMenu === 'diagram' && (
                 <div
                   role="menu"
-                  aria-label={TOP_BAR_LABELS.menus.diagram}
+                  aria-label={L.menus.diagram}
                   className="absolute top-full left-0 z-40 mt-1.5 w-64 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
                 >
                   <SubMenuItem
-                    label={TOP_BAR_LABELS.diagram.type}
+                    label={L.diagram.type}
                     disabled={!hasActiveProject}
                   >
-                    <SubMenuItem label={TOP_BAR_LABELS.diagram.flowchart}>
+                    <SubMenuItem label={L.diagram.flowchart}>
                       {renderDiagramTypeActions('flowchart', 'Alt+Shift+F')}
                     </SubMenuItem>
-                    <SubMenuItem label={TOP_BAR_LABELS.diagram.sequence}>
+                    <SubMenuItem label={L.diagram.sequence}>
                       {renderDiagramTypeActions('sequence', 'Alt+Shift+S')}
                     </SubMenuItem>
                     <MenuItem
-                      label={TOP_BAR_LABELS.diagram.classDiagram}
+                      label={L.diagram.classDiagram}
                       disabled
                       onClick={() => {}}
                     />
                   </SubMenuItem>
 
                   <SubMenuItem
-                    label={TOP_BAR_LABELS.diagram.direction}
+                    label={L.diagram.direction}
                     disabled={diagramType !== 'flowchart'}
                   >
                     {FLOWCHART_DIRECTION_OPTIONS.map((dir) => (
                       <MenuItem
                         key={dir.value}
-                        label={dir.label}
+                        label={L.diagram.directions[dir.value]}
                         onClick={() => {
                           setOpenMenu(null);
                           dispatchTopBarCommand({
@@ -1143,20 +1162,30 @@ export function TopBar({
 
                   <MenuSeparator />
 
-                  <SubMenuItem label={TOP_BAR_LABELS.diagram.templates}>
-                    {DIAGRAM_TEMPLATE_PRESETS.map((preset) => (
-                      <MenuItem
-                        key={preset.id}
-                        label={preset.label}
-                        onClick={() => handleApplyTemplate(preset)}
-                      />
-                    ))}
+                  <SubMenuItem label={L.diagram.templates}>
+                    {DIAGRAM_TEMPLATE_PRESETS.map((preset) => {
+                      const presetLabel =
+                        preset.id === 'api-auth-sequence'
+                          ? L.diagram.templateLabels.apiAuthSequence
+                          : preset.id === 'microservice-flow'
+                            ? L.diagram.templateLabels.microserviceFlow
+                            : preset.id === 'approval-error-flow'
+                              ? L.diagram.templateLabels.approvalErrorFlow
+                              : preset.label;
+                      return (
+                        <MenuItem
+                          key={preset.id}
+                          label={presetLabel}
+                          onClick={() => handleApplyTemplate(preset)}
+                        />
+                      );
+                    })}
                   </SubMenuItem>
 
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.diagram.resetDefault}
+                    label={L.diagram.resetDefault}
                     danger
                     onClick={handleResetToDefaultTemplate}
                   />
@@ -1175,23 +1204,23 @@ export function TopBar({
                 onMouseEnter={() => handleMenuTriggerHover('view')}
                 className={menuButtonClass('view')}
               >
-                {TOP_BAR_LABELS.menus.view}
+                {L.menus.view}
               </button>
 
               {openMenu === 'view' && (
                 <div
                   role="menu"
-                  aria-label={TOP_BAR_LABELS.menus.view}
+                  aria-label={L.menus.view}
                   className="absolute top-full left-0 z-40 mt-1.5 w-64 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
                 >
                   <MenuItem
-                    label={TOP_BAR_LABELS.view.toggleLeftSidebar}
+                    label={L.view.toggleLeftSidebar}
                     shortcut="Ctrl+B"
                     checked={leftSidebarVisible}
                     onClick={handleToggleLeftSidebar}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.view.toggleRightSidebar}
+                    label={L.view.toggleRightSidebar}
                     shortcut="Alt+Shift+B"
                     checked={rightSidebarVisible}
                     onClick={handleToggleRightSidebar}
@@ -1199,9 +1228,9 @@ export function TopBar({
 
                   <MenuSeparator />
 
-                  <SubMenuItem label={TOP_BAR_LABELS.view.appearance}>
+                  <SubMenuItem label={L.view.appearance}>
                     <MenuItem
-                      label={TOP_BAR_LABELS.view.lightMode}
+                      label={L.view.lightMode}
                       checked={!isDark}
                       onClick={() => {
                         setOpenMenu(null);
@@ -1209,7 +1238,7 @@ export function TopBar({
                       }}
                     />
                     <MenuItem
-                      label={TOP_BAR_LABELS.view.darkMode}
+                      label={L.view.darkMode}
                       checked={isDark}
                       onClick={() => {
                         setOpenMenu(null);
@@ -1221,7 +1250,7 @@ export function TopBar({
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.view.zoomIn}
+                    label={L.view.zoomIn}
                     shortcut="Ctrl+="
                     onClick={() => {
                       setOpenMenu(null);
@@ -1229,7 +1258,7 @@ export function TopBar({
                     }}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.view.zoomOut}
+                    label={L.view.zoomOut}
                     shortcut="Ctrl+-"
                     onClick={() => {
                       setOpenMenu(null);
@@ -1237,7 +1266,7 @@ export function TopBar({
                     }}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.view.fitView}
+                    label={L.view.fitView}
                     shortcut="Ctrl+0"
                     onClick={() => {
                       setOpenMenu(null);
@@ -1247,9 +1276,9 @@ export function TopBar({
 
                   <MenuSeparator />
 
-                  <SubMenuItem label={TOP_BAR_LABELS.view.gridMenu}>
+                  <SubMenuItem label={L.view.gridMenu}>
                     <MenuItem
-                      label={TOP_BAR_LABELS.view.gridVisible}
+                      label={L.view.gridVisible}
                       checked={gridConfig.visible}
                       onClick={() =>
                         applyGridPatch({ visible: !gridConfig.visible })
@@ -1259,7 +1288,7 @@ export function TopBar({
                     <MenuSeparator />
 
                     <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-                      {TOP_BAR_LABELS.view.gridColorHeading}
+                      {L.view.gridColorHeading}
                     </div>
                     {GRID_COLOR_PRESETS.map((preset) => {
                       const isSelected =
@@ -1268,10 +1297,22 @@ export function TopBar({
                           : gridConfig.colorMode === 'custom' &&
                             gridConfig.customColor.toLowerCase() ===
                               preset.hex.toLowerCase();
+                      const colorLabel =
+                        preset.id === 'auto'
+                          ? L.view.gridColors.auto
+                          : preset.id === 'slate-light'
+                            ? L.view.gridColors.slateLight
+                            : preset.id === 'slate-dark'
+                              ? L.view.gridColors.slateDark
+                              : preset.id === 'sky'
+                                ? L.view.gridColors.sky
+                                : preset.id === 'white'
+                                  ? L.view.gridColors.white
+                                  : preset.label;
                       return (
                         <MenuItem
                           key={preset.id}
-                          label={preset.label}
+                          label={colorLabel}
                           checked={isSelected}
                           swatchColor={preset.hex}
                           onClick={() =>
@@ -1287,12 +1328,12 @@ export function TopBar({
 
                     <label className="mt-0.5 flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs text-slate-200 transition hover:bg-slate-800">
                       <span className="pl-5">
-                        {TOP_BAR_LABELS.view.gridCustomColor}
+                        {L.view.gridCustomColor}
                       </span>
                       <input
                         type="color"
                         value={gridConfig.customColor}
-                        aria-label={TOP_BAR_LABELS.view.gridCustomColor}
+                        aria-label={L.view.gridCustomColor}
                         onChange={(e) =>
                           applyGridPatch({
                             visible: true,
@@ -1307,29 +1348,39 @@ export function TopBar({
                     <MenuSeparator />
 
                     <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-                      {TOP_BAR_LABELS.view.gridSizeHeading}
+                      {L.view.gridSizeHeading}
                     </div>
-                    {GRID_SIZE_PRESETS.map((item) => (
-                      <MenuItem
-                        key={item.size}
-                        label={item.label}
-                        checked={Math.abs(gridConfig.size - item.size) < 0.15}
-                        onClick={() =>
-                          applyGridPatch({ visible: true, size: item.size })
-                        }
-                      />
-                    ))}
+                    {GRID_SIZE_PRESETS.map((item) => {
+                      const sizeLabel =
+                        item.size <= 1.1
+                          ? L.view.gridSizes.thin
+                          : item.size <= 1.8
+                            ? L.view.gridSizes.normal
+                            : item.size <= 2.6
+                              ? L.view.gridSizes.thick
+                              : L.view.gridSizes.extraThick;
+                      return (
+                        <MenuItem
+                          key={item.size}
+                          label={sizeLabel}
+                          checked={Math.abs(gridConfig.size - item.size) < 0.15}
+                          onClick={() =>
+                            applyGridPatch({ visible: true, size: item.size })
+                          }
+                        />
+                      );
+                    })}
 
                     <MenuSeparator />
 
                     <MenuItem
-                      label={TOP_BAR_LABELS.view.gridReset}
+                      label={L.view.gridReset}
                       onClick={() => applyGridPatch(DEFAULT_GRID_CONFIG)}
                     />
                   </SubMenuItem>
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.view.showMetadata}
+                    label={L.view.showMetadata}
                     checked={!hideMetadataComments}
                     onClick={() => {
                       setOpenMenu(null);
@@ -1337,7 +1388,7 @@ export function TopBar({
                     }}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.view.fullscreen}
+                    label={L.view.fullscreen}
                     onClick={handleFullscreen}
                   />
                 </div>
@@ -1355,17 +1406,17 @@ export function TopBar({
                 onMouseEnter={() => handleMenuTriggerHover('run')}
                 className={menuButtonClass('run')}
               >
-                {TOP_BAR_LABELS.menus.run}
+                {L.menus.run}
               </button>
 
               {openMenu === 'run' && (
                 <div
                   role="menu"
-                  aria-label={TOP_BAR_LABELS.menus.run}
+                  aria-label={L.menus.run}
                   className="absolute top-full left-0 z-40 mt-1.5 w-60 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
                 >
                   <MenuItem
-                    label={TOP_BAR_LABELS.run.modeAnimation}
+                    label={L.run.modeAnimation}
                     checked={playbackMode === 'animation'}
                     onClick={() => {
                       setOpenMenu(null);
@@ -1373,7 +1424,7 @@ export function TopBar({
                     }}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.run.modeSimulation}
+                    label={L.run.modeSimulation}
                     checked={playbackMode === 'simulation'}
                     onClick={() => {
                       setOpenMenu(null);
@@ -1384,7 +1435,7 @@ export function TopBar({
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.run.playPause}
+                    label={L.run.playPause}
                     shortcut="Space"
                     onClick={() => {
                       setOpenMenu(null);
@@ -1392,7 +1443,7 @@ export function TopBar({
                     }}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.run.stopReset}
+                    label={L.run.stopReset}
                     onClick={() => {
                       setOpenMenu(null);
                       dispatchTopBarCommand({ type: 'playback-reset' });
@@ -1402,7 +1453,7 @@ export function TopBar({
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.run.prevStep}
+                    label={L.run.prevStep}
                     shortcut="←"
                     disabled={
                       playbackMode !== 'simulation' || simulationSteps.length === 0
@@ -1413,7 +1464,7 @@ export function TopBar({
                     }}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.run.nextStep}
+                    label={L.run.nextStep}
                     shortcut="→"
                     disabled={
                       playbackMode !== 'simulation' || simulationSteps.length === 0
@@ -1427,7 +1478,7 @@ export function TopBar({
                   <MenuSeparator />
 
                   <MenuItem
-                    label={TOP_BAR_LABELS.run.toggleAutoRun}
+                    label={L.run.toggleAutoRun}
                     checked={animation.autoRun}
                     onClick={() => {
                       setOpenMenu(null);
@@ -1449,17 +1500,17 @@ export function TopBar({
                 onMouseEnter={() => handleMenuTriggerHover('help')}
                 className={menuButtonClass('help')}
               >
-                {TOP_BAR_LABELS.menus.help}
+                {L.menus.help}
               </button>
 
               {openMenu === 'help' && (
                 <div
                   role="menu"
-                  aria-label={TOP_BAR_LABELS.menus.help}
+                  aria-label={L.menus.help}
                   className="absolute top-full left-0 z-40 mt-1.5 w-60 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
                 >
                   <MenuItem
-                    label={TOP_BAR_LABELS.help.shortcuts}
+                    label={L.help.shortcuts}
                     shortcut="Ctrl+/"
                     onClick={() => {
                       setOpenMenu(null);
@@ -1467,7 +1518,7 @@ export function TopBar({
                     }}
                   />
                   <MenuItem
-                    label={TOP_BAR_LABELS.help.mermaidGuide}
+                    label={L.help.mermaidGuide}
                     onClick={() => {
                       setOpenMenu(null);
                       setActiveHelpModal('mermaid-guide');
@@ -1475,7 +1526,7 @@ export function TopBar({
                   />
                   <MenuSeparator />
                   <MenuItem
-                    label={TOP_BAR_LABELS.help.about}
+                    label={L.help.about}
                     onClick={() => {
                       setOpenMenu(null);
                       setActiveHelpModal('about');
@@ -1497,7 +1548,9 @@ export function TopBar({
                 value={titleDraft}
                 maxLength={120}
                 aria-label={
-                  editingTarget === 'project' ? 'Proje adı' : 'Diyagram adı'
+                  editingTarget === 'project'
+                    ? L.projectNameInputAria
+                    : L.diagramNameInputAria
                 }
                 onChange={(event) => setTitleDraft(event.target.value)}
                 onBlur={commitTitleEdit}
@@ -1506,7 +1559,7 @@ export function TopBar({
               />
               <button
                 type="button"
-                aria-label="İptal"
+                aria-label={L.quick.cancel}
                 onMouseDown={(event) => {
                   event.preventDefault();
                   cancelTitleEdit();
@@ -1523,7 +1576,7 @@ export function TopBar({
                   <button
                     type="button"
                     onClick={startProjectTitleEdit}
-                    title="Proje adını değiştir"
+                    title={L.quick.renameProjectTooltip}
                     className="hidden max-w-32 truncate rounded px-1.5 py-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200 md:inline-block"
                   >
                     {activeProject.title}
@@ -1534,8 +1587,8 @@ export function TopBar({
               <button
                 type="button"
                 onClick={startDiagramTitleEdit}
-                title={TOP_BAR_LABELS.quick.renameTooltip}
-                aria-label={`Yeniden adlandır: ${title}`}
+                title={L.quick.renameDiagramTooltip}
+                aria-label={`${t.projectPanel.renameDiagram}: ${title}`}
                 className="group flex h-7 max-w-44 min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-xs font-medium text-slate-200 transition hover:bg-slate-800/80"
               >
                 <span className="truncate">{title}</span>
@@ -1564,8 +1617,8 @@ export function TopBar({
               )}
               <span>
                 {diagramType === 'flowchart'
-                  ? TOP_BAR_LABELS.diagram.flowchart
-                  : TOP_BAR_LABELS.diagram.sequence}
+                  ? L.diagram.flowchart
+                  : L.diagram.sequence}
               </span>
               <ChevronDown className="h-3 w-3 opacity-75" />
             </button>
@@ -1573,11 +1626,11 @@ export function TopBar({
             {openMenu === 'quick-type' && activeProject && (
               <div
                 role="menu"
-                aria-label="Proje diyagramları"
+                aria-label={L.projectDiagramsMenuAria}
                 className="absolute top-full left-1/2 z-40 mt-1.5 w-56 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
               >
                 <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-                  Projedeki Diyagramlar
+                  {L.diagram.projectDiagramsHeading}
                 </div>
                 <div className="max-h-52 space-y-0.5 overflow-y-auto">
                   {activeProject.diagrams.map((d) => (
@@ -1594,11 +1647,11 @@ export function TopBar({
                 </div>
                 <MenuSeparator />
                 <MenuItem
-                  label="+ Yeni Flowchart"
+                  label={L.diagram.addNewFlowchart}
                   onClick={() => handleAddDiagram('flowchart')}
                 />
                 <MenuItem
-                  label="+ Yeni Sequence"
+                  label={L.diagram.addNewSequence}
                   onClick={() => handleAddDiagram('sequence')}
                 />
               </div>
@@ -1622,8 +1675,8 @@ export function TopBar({
               type="button"
               onClick={undo}
               disabled={!canUndo}
-              title={`${TOP_BAR_LABELS.edit.undo} (Ctrl+Z)`}
-              aria-label={`${TOP_BAR_LABELS.edit.undo} (Ctrl+Z)`}
+              title={`${L.edit.undo} (Ctrl+Z)`}
+              aria-label={`${L.edit.undo} (Ctrl+Z)`}
               className="flex h-7 w-7 items-center justify-center rounded-md text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:text-slate-600 disabled:hover:bg-transparent"
             >
               <Undo2 className="h-3.5 w-3.5" />
@@ -1632,12 +1685,55 @@ export function TopBar({
               type="button"
               onClick={redo}
               disabled={!canRedo}
-              title={`${TOP_BAR_LABELS.edit.redo} (Ctrl+Y)`}
-              aria-label={`${TOP_BAR_LABELS.edit.redo} (Ctrl+Y)`}
+              title={`${L.edit.redo} (Ctrl+Y)`}
+              aria-label={`${L.edit.redo} (Ctrl+Y)`}
               className="flex h-7 w-7 items-center justify-center rounded-md text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:text-slate-600 disabled:hover:bg-transparent"
             >
               <Redo2 className="h-3.5 w-3.5" />
             </button>
+          </div>
+
+          {/* Language Selector Dropdown (between Undo/Redo and Light/Dark) */}
+          <div className="relative">
+            <button
+              type="button"
+              data-testid="language-dropdown-btn"
+              onClick={() => handleMenuTriggerClick('language')}
+              aria-haspopup="menu"
+              aria-expanded={openMenu === 'language'}
+              aria-label={L.languageMenuAria}
+              title={L.languageTooltip}
+              className={`flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition ${
+                openMenu === 'language'
+                  ? 'border-sky-500/50 bg-slate-800 text-white'
+                  : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <Globe className="h-3.5 w-3.5 text-sky-400" />
+              <span className="font-mono text-[10px] uppercase">{locale}</span>
+            </button>
+
+            {openMenu === 'language' && (
+              <div
+                role="menu"
+                aria-label={L.languageMenuAria}
+                data-testid="language-dropdown-menu"
+                className="absolute top-full right-0 z-50 mt-1.5 min-w-40 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl shadow-black/60"
+              >
+                {availableLocales.map((entry) => (
+                  <MenuItem
+                    key={entry.code}
+                    label={entry.nativeName}
+                    shortcut={entry.shortLabel}
+                    checked={locale === entry.code}
+                    onClick={() => {
+                      setLocale(entry.code);
+                      setOpenMenu(null);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
           <button
@@ -1646,13 +1742,13 @@ export function TopBar({
             onClick={() => handleSetColorMode(isDark ? 'light' : 'dark')}
             title={
               isDark
-                ? TOP_BAR_LABELS.quick.switchToLight
-                : TOP_BAR_LABELS.quick.switchToDark
+                ? L.quick.switchToLight
+                : L.quick.switchToDark
             }
             aria-label={
               isDark
-                ? TOP_BAR_LABELS.quick.switchToLight
-                : TOP_BAR_LABELS.quick.switchToDark
+                ? L.quick.switchToLight
+                : L.quick.switchToDark
             }
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-950/70 text-slate-300 transition hover:bg-slate-800 hover:text-white"
           >

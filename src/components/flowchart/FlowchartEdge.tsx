@@ -8,6 +8,7 @@ import {
   type EdgeProps,
 } from '@xyflow/react';
 import { DATA_ZD_ID_ATTR, DATA_ZD_KIND_ATTR } from '@/core/contracts';
+import { useI18n } from '@/i18n';
 import type {
   FlowchartArrowhead,
   FlowchartEdgeLineStyle,
@@ -49,6 +50,7 @@ export const FlowchartEdge = memo(function FlowchartEdge({
 }: EdgeProps<FlowchartRfEdge>) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(data?.label ?? '');
+  const { t } = useI18n();
 
   const routing = data?.routing ?? 'curved';
   const lineStyle = data?.lineStyle ?? 'solid';
@@ -161,7 +163,7 @@ export const FlowchartEdge = memo(function FlowchartEdge({
               <input
                 type="text"
                 autoFocus
-                aria-label="Bağlantı etiketi düzenle"
+                aria-label={t.canvasToolbar.editLabel}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onBlur={commitRename}

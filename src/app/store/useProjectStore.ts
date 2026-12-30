@@ -24,6 +24,7 @@ import {
 import { buildExportableProject } from '@/core/export/projectExporter';
 import { defaultAnimatorEngine } from '@/engine/animator';
 import { defaultSimulatorEngine } from '@/engine/simulator';
+import { getDictionary, useLocaleStore } from '@/i18n';
 import { useDiagramStore } from './useDiagramStore';
 
 let idCounter = 0;
@@ -245,8 +246,13 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
 
     const now = new Date().toISOString();
     const firstDiagram = createFreshDiagramDocument('flowchart', 'Flowchart 1');
+    const defaultNewProjectTitle = getDictionary(
+      useLocaleStore.getState().locale,
+    ).topBar.file.newProject;
     const cleanTitle =
-      title && title.trim().length > 0 ? title.trim().slice(0, 120) : 'Yeni Proje';
+      title && title.trim().length > 0
+        ? title.trim().slice(0, 120)
+        : defaultNewProjectTitle;
 
     const nextProject = ProjectDocumentSchema.parse({
       schemaVersion: PROJECT_SCHEMA_VERSION,
@@ -507,10 +513,13 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
     }
 
     const now = new Date().toISOString();
+    const copySuffix = getDictionary(
+      useLocaleStore.getState().locale,
+    ).topBar.file.copySuffix;
     const copyDoc = DiagramDocumentSchema.parse({
       ...source,
       id: generateEntityId('diag'),
-      title: `${source.title} (Kopya)`.slice(0, 120),
+      title: `${source.title} ${copySuffix}`.slice(0, 120),
       createdAt: now,
       updatedAt: now,
     });

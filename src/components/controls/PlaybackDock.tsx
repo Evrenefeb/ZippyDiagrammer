@@ -20,6 +20,7 @@ import {
 import { defaultAnimatorEngine } from '@/engine/animator';
 import { defaultSimulatorEngine } from '@/engine/simulator';
 import { subscribeTopBarCommands } from '@/components/layout/menuCommands';
+import { useI18n } from '@/i18n';
 
 export interface PlaybackDockProps {
   readonly store?: BoundDiagramStore;
@@ -46,6 +47,8 @@ export function PlaybackDock({
   const animation = store((state) => state.animation);
   const setAutoRun = store((state) => state.setAutoRun);
   const simulationSteps = store((state) => state.simulationSteps);
+  const { t } = useI18n();
+  const D = t.playbackDock;
 
   const [animatorState, setAnimatorState] = useState<AnimatorState>(() =>
     animator.getState(),
@@ -277,7 +280,7 @@ export function PlaybackDock({
         {/* Mode Switcher: [ Animasyon | Simülasyon ] */}
         <div
           role="group"
-          aria-label="Canlandırma modu seçici"
+          aria-label={D.modeSelectorAria}
           className="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-0.5"
         >
           <button
@@ -291,7 +294,7 @@ export function PlaybackDock({
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Animasyon
+            {D.animationMode}
           </button>
           <button
             type="button"
@@ -304,7 +307,7 @@ export function PlaybackDock({
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Simülasyon
+            {D.simulationMode}
           </button>
         </div>
 
@@ -325,19 +328,19 @@ export function PlaybackDock({
               className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Run</span>
+              <span>{D.run}</span>
             </button>
 
             {animatorState.status === 'running' && !animation.autoRun && (
               <button
                 type="button"
                 data-testid="animator-stop-btn"
-                aria-label="Animasyonu durdur"
+                aria-label={D.stopAria}
                 onClick={() => animator.stop()}
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
               >
                 <Square className="h-3 w-3" aria-hidden="true" />
-                <span>Durdur</span>
+                <span>{D.stop}</span>
               </button>
             )}
 
@@ -346,7 +349,7 @@ export function PlaybackDock({
               role="switch"
               data-testid="animator-autorun-toggle"
               aria-checked={animation.autoRun}
-              aria-label="Auto-Run"
+              aria-label={D.autoRun}
               onClick={handleToggleAutoRun}
               className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                 animation.autoRun
@@ -360,14 +363,14 @@ export function PlaybackDock({
                   animation.autoRun ? 'bg-emerald-400' : 'bg-slate-600'
                 }`}
               />
-              <span>Auto-Run</span>
+              <span>{D.autoRun}</span>
             </button>
 
             <span
               data-testid="animator-rule-badge"
               className="rounded-md bg-slate-950 px-2 py-1 font-mono text-[11px] text-slate-400"
             >
-              {enabledRulesCount} efekt
+              {enabledRulesCount} {D.effectCountSuffix}
             </span>
           </div>
         ) : (
@@ -378,19 +381,19 @@ export function PlaybackDock({
             <button
               type="button"
               data-testid="simulator-prev-btn"
-              aria-label="Geri"
+              aria-label={D.prev}
               disabled={!canStepPrev}
               onClick={() => simulator.prev()}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Geri</span>
+              <span>{D.prev}</span>
             </button>
 
             <button
               type="button"
               data-testid="simulator-play-pause-btn"
-              aria-label={isPlayingSimulation ? 'Duraklat' : 'Oynat'}
+              aria-label={isPlayingSimulation ? D.pause : D.play}
               disabled={totalSteps === 0}
               onClick={() =>
                 isPlayingSimulation ? simulator.pause() : simulator.play()
@@ -400,12 +403,12 @@ export function PlaybackDock({
               {isPlayingSimulation ? (
                 <>
                   <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Duraklat</span>
+                  <span>{D.pause}</span>
                 </>
               ) : (
                 <>
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Oynat</span>
+                  <span>{D.play}</span>
                 </>
               )}
             </button>
@@ -413,20 +416,20 @@ export function PlaybackDock({
             <button
               type="button"
               data-testid="simulator-next-btn"
-              aria-label="İleri"
+              aria-label={D.next}
               disabled={!canStepNext}
               onClick={() => simulator.next()}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <span>İleri</span>
+              <span>{D.next}</span>
               <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               data-testid="simulator-reset-btn"
-              aria-label="Sıfırla"
-              title="Simülasyonu sıfırla"
+              aria-label={D.resetAria}
+              title={D.resetTitle}
               disabled={!canResetSim}
               onClick={() => simulator.reset()}
               className="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-950 p-1.5 text-slate-400 transition hover:border-slate-700 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-35"

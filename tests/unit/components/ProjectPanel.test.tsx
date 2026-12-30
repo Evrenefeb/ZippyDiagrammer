@@ -10,6 +10,7 @@ import { useDiagramStore } from '@/app/store';
 import { useProjectStore } from '@/app/store/useProjectStore';
 import { ProjectPanel } from '@/components/sidebar/ProjectPanel';
 import { ProjectDocumentSchema } from '@/core/schema/project.schema';
+import { useLocaleStore } from '@/i18n';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const validProjectRaw = readFileSync(
@@ -19,6 +20,7 @@ const validProjectRaw = readFileSync(
 
 function resetStores(): void {
   window.localStorage.clear();
+  useLocaleStore.getState().setLocale('tr');
   useProjectStore.setState({
     isProjectInitialized: false,
     activeProject: null,

@@ -9,6 +9,7 @@ import {
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { BoundDiagramStore } from '@/app/store';
 import { CanvasWorkspace } from '@/components/canvas';
+import { useI18n } from '@/i18n';
 import { SequenceBuilder } from './SequenceBuilder';
 
 export interface SequenceWorkspaceProps {
@@ -37,6 +38,8 @@ export function SequenceWorkspace({
   const [builderRatio, setBuilderRatio] = useState(DEFAULT_BUILDER_RATIO);
   const [isBuilderVisible, setIsBuilderVisible] = useState(true);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const { t } = useI18n();
+  const Seq = t.sequenceEditor;
 
   const stopDragging = useCallback(() => {
     setIsDraggingSplit(false);
@@ -99,7 +102,7 @@ export function SequenceWorkspace({
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Sequence editör ve önizleme ayırıcısı"
+            aria-label={Seq.splitterAria}
             onPointerDown={handleSplitPointerDown}
             className="group relative z-10 -ml-px flex w-1.5 shrink-0 cursor-col-resize items-center justify-center"
           >
@@ -121,21 +124,19 @@ export function SequenceWorkspace({
           data-testid="toggle-sequence-builder-btn"
           onClick={() => setIsBuilderVisible((prev) => !prev)}
           title={
-            isBuilderVisible
-              ? 'Yapısal editörü gizle (Tam ekran tuval)'
-              : 'Yapısal editörü göster'
+            isBuilderVisible ? Seq.hideEditorTitle : Seq.showEditorTitle
           }
           className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 shadow-md backdrop-blur-md transition hover:border-sky-500/60 hover:bg-slate-800"
         >
           {isBuilderVisible ? (
             <>
               <PanelLeftClose className="h-3.5 w-3.5 text-sky-400" />
-              <span>Editörü Gizle</span>
+              <span>{Seq.hideEditorBtn}</span>
             </>
           ) : (
             <>
               <PanelLeftOpen className="h-3.5 w-3.5 text-sky-400" />
-              <span>Sequence Editörü</span>
+              <span>{Seq.showEditorBtn}</span>
             </>
           )}
         </button>

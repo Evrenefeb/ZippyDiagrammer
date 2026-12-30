@@ -18,6 +18,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
+import { useI18n } from '@/i18n';
 import {
   CANVAS_SCOPE_CLASS,
   DATA_ZD_ID_ATTR,
@@ -751,6 +752,9 @@ export function CanvasWorkspace({
     fitToView(viewportRef.current, svgHostRef.current);
   }, [fitToView]);
 
+  const { t } = useI18n();
+  const CT = t.canvasToolbar;
+
   const zoomPercent = Math.round(transform.scale * 100);
   const cursorClass = isPanning
     ? 'cursor-grabbing'
@@ -825,7 +829,7 @@ export function CanvasWorkspace({
           ref={svgHostRef}
           data-zd-svg-host="true"
           className="inline-block"
-          aria-label="Diyagram tuvali"
+          aria-label={CT.canvasAria}
         />
       </div>
 
@@ -867,15 +871,15 @@ export function CanvasWorkspace({
         data-zd-no-pan="true"
         onPointerDown={stopControlEvent}
         onClick={stopControlEvent}
-        aria-label="Tuval araçları ve yakınlaştırma kontrolleri"
+        aria-label={CT.controlsAria}
         className="absolute right-4 bottom-4 z-20 flex items-center gap-0.5 rounded-xl border border-slate-200/90 bg-white/90 p-1 text-slate-700 shadow-md ring-1 ring-slate-900/5 backdrop-blur-md dark:border-slate-700/90 dark:bg-slate-900/90 dark:text-slate-200"
       >
         <button
           type="button"
           data-testid="canvas-tool-select-btn"
           aria-pressed={!effectivePanMode}
-          aria-label="Seçim Aracı"
-          title="Seçim Aracı (Sürükleyerek seç)"
+          aria-label={CT.selectToolAria}
+          title={CT.selectToolTitle}
           onClick={() => setToolMode('select')}
           className={`rounded-lg p-1.5 transition-colors ${
             !effectivePanMode
@@ -890,8 +894,8 @@ export function CanvasWorkspace({
           type="button"
           data-testid="canvas-tool-pan-btn"
           aria-pressed={effectivePanMode}
-          aria-label="Kaydırma Aracı"
-          title="Tuvali Kaydır (veya Space / Orta Tık)"
+          aria-label={CT.panToolAria}
+          title={CT.panToolTitle}
           onClick={() => setToolMode('pan')}
           className={`rounded-lg p-1.5 transition-colors ${
             effectivePanMode
@@ -906,8 +910,8 @@ export function CanvasWorkspace({
         <button
           type="button"
           onClick={zoomOut}
-          aria-label="Zoom Out"
-          title="Uzaklaştır"
+          aria-label={CT.zoomOutTitle}
+          title={CT.zoomOutTitle}
           className="rounded-lg p-1.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
         >
           <Minus className="h-4 w-4" aria-hidden="true" />
@@ -923,8 +927,8 @@ export function CanvasWorkspace({
         <button
           type="button"
           onClick={zoomIn}
-          aria-label="Zoom In"
-          title="Yakınlaştır"
+          aria-label={CT.zoomInTitle}
+          title={CT.zoomInTitle}
           className="rounded-lg p-1.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -935,8 +939,8 @@ export function CanvasWorkspace({
         <button
           type="button"
           onClick={handleFitToView}
-          aria-label="Fit to View"
-          title="Ekrana Sığdır"
+          aria-label={CT.fitViewTitle}
+          title={CT.fitViewTitle}
           className="rounded-lg p-1.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
         >
           <Maximize2 className="h-4 w-4" aria-hidden="true" />
@@ -945,8 +949,8 @@ export function CanvasWorkspace({
         <button
           type="button"
           onClick={resetZoom}
-          aria-label="Reset Zoom"
-          title="Yakınlaştırmayı Sıfırla"
+          aria-label={CT.resetZoomTitle}
+          title={CT.resetZoomTitle}
           className="rounded-lg p-1.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />

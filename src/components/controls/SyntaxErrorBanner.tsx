@@ -1,5 +1,6 @@
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
+import { useI18n } from '@/i18n';
 
 export interface SyntaxErrorBannerProps {
   readonly store?: BoundDiagramStore;
@@ -13,6 +14,7 @@ export function SyntaxErrorBanner({
   const syntaxError = store((state) => state.syntaxError);
   const canUndo = store((state) => state.canUndo);
   const undoToLastValid = store((state) => state.undoToLastValid);
+  const { t } = useI18n();
 
   if (syntaxError === null) {
     return null;
@@ -21,8 +23,8 @@ export function SyntaxErrorBanner({
   const lineBadgeText =
     syntaxError.line !== undefined
       ? syntaxError.column !== undefined
-        ? `Satır ${syntaxError.line}, Sütun ${syntaxError.column}`
-        : `Satır ${syntaxError.line}`
+        ? `${t.syntaxError.lineLabel} ${syntaxError.line}, ${t.syntaxError.columnLabel} ${syntaxError.column}`
+        : `${t.syntaxError.lineLabel} ${syntaxError.line}`
       : null;
 
   const containerClassName = [
@@ -47,7 +49,7 @@ export function SyntaxErrorBanner({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold leading-5 text-red-950">
-              Geçersiz Mermaid sözdizimi
+              {t.syntaxError.heading}
             </h2>
             {lineBadgeText !== null && (
               <span
@@ -71,7 +73,7 @@ export function SyntaxErrorBanner({
         className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-red-300 disabled:text-red-50"
       >
         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Geri Al (Ctrl+Z)</span>
+        <span>{t.syntaxError.undoButton}</span>
       </button>
     </div>
   );

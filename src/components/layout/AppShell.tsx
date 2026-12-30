@@ -9,6 +9,7 @@ import {
 import { FolderKanban, PlayCircle } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
 import { useProjectStore } from '@/app/store/useProjectStore';
+import { useI18n } from '@/i18n';
 import { TopBar, type TopBarProps } from './TopBar';
 import { subscribeTopBarCommands } from './menuCommands';
 
@@ -62,6 +63,7 @@ export function AppShell({
   const isDark = activeThemeId === 'dark-neon';
   const leftTab = useProjectStore((s) => s.leftTab);
   const setLeftTab = useProjectStore((s) => s.setLeftTab);
+  const { t } = useI18n();
 
   const [leftVisible, setLeftVisible] = useState(true);
   const [rightVisible, setRightVisible] = useState(true);
@@ -190,13 +192,13 @@ export function AppShell({
         {leftVisible && (
           <>
             <aside
-              aria-label="Proje ve Simülasyon paneli"
+              aria-label={t.shell.leftPanelAria}
               style={{ width: `${leftWidth}px` }}
               className="flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-slate-800 bg-slate-900/95 text-slate-100"
             >
               <div
                 role="tablist"
-                aria-label="Sol panel sekmeleri"
+                aria-label={t.shell.leftTabsAria}
                 className="grid shrink-0 grid-cols-2 border-b border-slate-800 bg-slate-900 px-1.5 pt-1.5"
               >
                 <button
@@ -211,7 +213,7 @@ export function AppShell({
                   }`}
                 >
                   <FolderKanban className="h-3.5 w-3.5 shrink-0" />
-                  <span>Proje</span>
+                  <span>{t.shell.projectTab}</span>
                 </button>
                 <button
                   type="button"
@@ -225,7 +227,7 @@ export function AppShell({
                   }`}
                 >
                   <PlayCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>Simülasyon</span>
+                  <span>{t.shell.simulationTab}</span>
                 </button>
               </div>
 
@@ -237,7 +239,7 @@ export function AppShell({
             <div
               role="separator"
               aria-orientation="vertical"
-              aria-label="Sol paneli boyutlandır"
+              aria-label={t.shell.resizeLeftAria}
               onPointerDown={startLeftResize}
               className="group relative z-10 -ml-px flex w-1.5 shrink-0 cursor-col-resize items-center justify-center"
             >
@@ -277,7 +279,7 @@ export function AppShell({
             <div
               role="separator"
               aria-orientation="vertical"
-              aria-label="Sağ paneli boyutlandır"
+              aria-label={t.shell.resizeRightAria}
               onPointerDown={startRightResize}
               className="group relative z-10 -mr-px flex w-1.5 shrink-0 cursor-col-resize items-center justify-center"
             >
@@ -293,7 +295,7 @@ export function AppShell({
 
             <aside
               ref={rightContainerRef}
-              aria-label="Kod ve Önizleme paneli"
+              aria-label={t.shell.rightPanelAria}
               style={{ width: `${rightWidth}px` }}
               className={[
                 'flex min-h-0 shrink-0 flex-col overflow-hidden border-l',
@@ -314,7 +316,7 @@ export function AppShell({
               <div
                 role="separator"
                 aria-orientation="horizontal"
-                aria-label="Kod ve önizleme oranını ayarla"
+                aria-label={t.shell.resizeSplitAria}
                 onPointerDown={startSplitResize}
                 className={[
                   'group relative z-10 flex h-1.5 shrink-0 cursor-row-resize items-center justify-center border-y',

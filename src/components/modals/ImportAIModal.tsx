@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useDiagramStore, type BoundDiagramStore } from '@/app/store';
 import { useProjectStore } from '@/app/store/useProjectStore';
+import { useI18n } from '@/i18n';
 import { defaultAdapterRegistry, extractMetadata } from '@/core/adapters';
 import {
   copyLlmPromptTemplate,
@@ -73,6 +74,13 @@ function extractTitleFromMarkdown(raw: string): string | undefined {
 function validateImportText(
   rawText: string,
   mode: ImportMode,
+  messages: {
+    readonly jsonParseErrorPrefix: string;
+    readonly mermaidSyntaxErrorPrefix: string;
+    readonly linePrefix: string;
+    readonly missingMermaidBlockError: string;
+    readonly unsupportedDiagramHeaderError: string;
+  },
 ): ValidationOutcome {
   const trimmed = rawText.trim();
   if (!trimmed) {
@@ -86,10 +94,10 @@ function validateImportText(
       parsedJson = JSON.parse(cleanJson) as unknown;
     } catch (error: unknown) {
       const msg =
-        error instanceof Error ? error.message : 'Geçersiz JSON sözdizimi.';
+        error instanceof Error ? error.message : 'Invalid JSON';
       return {
         state: 'invalid',
-        errors: [`JSON ayrıştırma hatası: ${msg}`],
+        errors: [`${messages.jsonParseErrorPrefix}: ${msg}`],
       };
     }
 
@@ -112,9 +120,9 @@ function validateImportText(
         return {
           state: 'invalid',
           errors: [
-            `Mermaid sözdizimi hatası${
+            `${messages.mermaidSyntaxErrorPrefix}${
               syntaxCheck.error.line
-                ? ` (satır ${syntaxCheck.error.line})`
+                ? ` (${messages.linePrefix} ${syntaxCheck.error.line})`
                 : ''
             }: ${syntaxCheck.error.message}`,
           ],
@@ -145,7 +153,7 @@ function validateImportText(
   if (!mermaidBlock) {
     return {
       state: 'invalid',
-      errors: ['Geçerli bir Mermaid bloğu (```mermaid ... ```) bulunamadı.'],
+      errors: [messages.missingMermaidBlockError],
     };
   }
 
@@ -153,9 +161,7 @@ function validateImportText(
   if (!adapter) {
     return {
       state: 'invalid',
-      errors: [
-        'Desteklenen bir diyagram başlığı bulunamadı. Kod `flowchart TD` (veya `graph`) ya da `sequenceDiagram` ile başlamalıdır.',
-      ],
+      errors: [messages.unsupportedDiagramHeaderError],
     };
   }
 
@@ -164,9 +170,9 @@ function validateImportText(
     return {
       state: 'invalid',
       errors: [
-        `Mermaid sözdizimi hatası${
+        `${messages.mermaidSyntaxErrorPrefix}${
           parsedMermaid.error.line
-            ? ` (satır ${parsedMermaid.error.line})`
+            ? ` (${messages.linePrefix} ${parsedMermaid.error.line})`
             : ''
         }: ${parsedMermaid.error.message}`,
       ],
@@ -224,6 +230,8 @@ export function ImportAIModal({
   const setImportModalOpen = store((s) => s.setImportModalOpen);
   const importAIPayload = store((s) => s.importAIPayload);
   const toDocument = store((s) => s.toDocument);
+  const { t } = useI18n();
+  const M = t.importModal;
 
   const [mode, setMode] = useState<ImportMode>('json');
   const [rawInput, setRawInput] = useState('');
@@ -248,8 +256,8 @@ export function ImportAIModal({
   }, [isOpen, setImportModalOpen]);
 
   const validation = useMemo(
-    () => validateImportText(rawInput, mode),
-    [mode, rawInput],
+    () => validateImportText(rawInput, mode, M),
+    [M, mode, rawInput],
   );
 
   if (!isOpen) {
@@ -280,7 +288,7 @@ export function ImportAIModal({
       }
       setRawInput(text);
     } catch {
-      setFileError('Dosya okunamadı. Lütfen UTF-8 metin dosyası seçin.');
+      setFileError(M.fileReadError);
     }
   };
 
@@ -290,7 +298,7 @@ export function ImportAIModal({
       setCopiedPrompt(true);
       window.setTimeout(() => setCopiedPrompt(false), 1800);
     } catch {
-      setFileError('Pano erişimi engellendi; lütfen tarayıcı izinlerini kontrol edin.');
+      setFileError(M.clipboardError);
     }
   };
 
@@ -342,17 +350,17 @@ export function ImportAIModal({
                 id="zd-import-ai-modal-title"
                 className="text-sm font-semibold text-slate-100"
               >
-                AI İçe Aktar (.json / .md)
+                {M.title}
               </h2>
               <p className="text-[11px] text-slate-400">
-                LLM çıktısını yapıştırın veya dosya yükleyin; Zod doğrulamasıyla tek tıkla diyagram oluşturun.
+                {M.subtitle}
               </p>
             </div>
           </div>
 
           <button
             type="button"
-            aria-label="Modalı kapat"
+            aria-label={M.closeAria}
             onClick={handleClose}
             className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
           >
@@ -366,7 +374,7 @@ export function ImportAIModal({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
               role="tablist"
-              aria-label="İçe aktarma biçimi"
+              aria-label={M.formatTabsAria}
               className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-0.5"
             >
               <button
@@ -382,7 +390,7 @@ export function ImportAIModal({
                 }`}
               >
                 <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>AI JSON (.json)</span>
+                <span>{M.jsonTab}</span>
               </button>
               <button
                 type="button"
@@ -397,7 +405,7 @@ export function ImportAIModal({
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Markdown / Mermaid (.md)</span>
+                <span>{M.markdownTab}</span>
               </button>
             </div>
 
@@ -411,12 +419,12 @@ export function ImportAIModal({
                 {copiedPrompt ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    <span className="text-emerald-300">Kopyalandı</span>
+                    <span className="text-emerald-300">{M.copied}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    <span>Prompt Şablonu Kopyala</span>
+                    <span>{M.copyPrompt}</span>
                   </>
                 )}
               </button>
@@ -435,7 +443,7 @@ export function ImportAIModal({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
               >
                 <Upload className="h-3.5 w-3.5 text-sky-400" />
-                <span>Dosya Yükle</span>
+                <span>{M.uploadFile}</span>
               </button>
             </div>
           </div>
@@ -444,9 +452,7 @@ export function ImportAIModal({
           <textarea
             data-testid="import-ai-textarea"
             aria-label={
-              mode === 'json'
-                ? 'AI JSON içeriğini yapıştırın'
-                : 'Markdown veya Mermaid içeriğini yapıştırın'
+              mode === 'json' ? M.jsonTextareaAria : M.markdownTextareaAria
             }
             rows={11}
             value={rawInput}
@@ -479,7 +485,7 @@ export function ImportAIModal({
             >
               <div className="flex items-center gap-1.5 font-semibold text-rose-300">
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>Doğrulama Hatası</span>
+                <span>{M.validationErrorTitle}</span>
               </div>
               <ul className="list-disc space-y-0.5 pl-5 text-[11px] text-rose-200/90">
                 {validation.errors.map((errMsg, idx) => (
@@ -497,7 +503,7 @@ export function ImportAIModal({
               <div className="flex items-center gap-2 font-medium">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                 <span>
-                  Geçerli: <strong>{validation.summary.title}</strong>
+                  {M.validPrefix} <strong>{validation.summary.title}</strong>
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-emerald-300/90">
@@ -505,10 +511,10 @@ export function ImportAIModal({
                   {validation.summary.diagramType}
                 </span>
                 <span className="rounded bg-emerald-950/80 px-2 py-0.5">
-                  {validation.summary.animationRuleCount} efekt
+                  {validation.summary.animationRuleCount} {M.effectSuffix}
                 </span>
                 <span className="rounded bg-emerald-950/80 px-2 py-0.5">
-                  {validation.summary.simulationStepCount} adım
+                  {validation.summary.simulationStepCount} {M.stepSuffix}
                 </span>
               </div>
             </div>
@@ -522,7 +528,7 @@ export function ImportAIModal({
             onClick={handleClose}
             className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
           >
-            İptal
+            {M.cancel}
           </button>
           <button
             type="button"
@@ -532,7 +538,7 @@ export function ImportAIModal({
             className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Diyagramı İçe Aktar</span>
+            <span>{M.submit}</span>
           </button>
         </footer>
       </div>
