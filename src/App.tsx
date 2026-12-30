@@ -5,6 +5,7 @@ import { renderMermaidWithAnnotations } from '@/components/canvas/mermaidRendere
 import { PlaybackDock } from '@/components/controls/PlaybackDock';
 import { SyntaxErrorBanner } from '@/components/controls/SyntaxErrorBanner';
 import { ClassWorkspace } from '@/components/classDiagram';
+import { ErWorkspace } from '@/components/erDiagram';
 import { FlowchartWorkspace } from '@/components/flowchart';
 import {
   AppShell,
@@ -232,6 +233,8 @@ export function App() {
             <SequenceWorkspace style={canvasStyle} />
           ) : diagramType === 'class' ? (
             <ClassWorkspace style={canvasStyle} />
+          ) : diagramType === 'er' ? (
+            <ErWorkspace style={canvasStyle} />
           ) : (
             <FlowchartWorkspace style={canvasStyle} />
           )

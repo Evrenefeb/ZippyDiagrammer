@@ -11,6 +11,8 @@ export { SequenceAdapter, sequenceAdapter } from './sequence';
 
 export { ClassDiagramAdapter, classDiagramAdapter } from './classDiagram';
 
+export { ErDiagramAdapter, erDiagramAdapter } from './erDiagram';
+
 export {
   DefaultDiagramAdapterRegistry,
   createDefaultAdapterRegistry,

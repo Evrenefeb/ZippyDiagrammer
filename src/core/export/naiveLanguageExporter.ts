@@ -1,4 +1,8 @@
 import {
+  parseErModel,
+  type ErCardinality,
+} from '@/components/erDiagram/erModel';
+import {
   parseClassModel,
   type ClassRelationKind,
 } from '@/components/classDiagram/classModel';
@@ -664,6 +668,91 @@ function narrateClassDiagram(
   };
 }
 
+function describeErCardinality(card: ErCardinality): string {
+  switch (card) {
+    case 'zero-or-one':
+      return 'zero or one';
+    case 'exactly-one':
+      return 'exactly one';
+    case 'one-or-more':
+      return 'one or more';
+    case 'zero-or-more':
+    default:
+      return 'zero or more';
+  }
+}
+
+function narrateErDiagram(
+  document: DiagramDocument,
+  cleanMermaid: string,
+): NaiveNarrativeModel {
+  const title = cleanText(document.title) || 'Untitled ER Diagram';
+  const model = parseErModel(cleanMermaid);
+
+  if (model.entities.length === 0) {
+    return {
+      title,
+      overviewParagraph: `This entity-relationship diagram, titled ${quote(title)}, currently has no entities or tables defined.`,
+      detailParagraphs: [],
+      stepBullets: [],
+      groupBullets: [],
+      walkthroughBullets: [],
+    };
+  }
+
+  const entityNames = model.entities.map((e) =>
+    e.kind === 'table' ? `${quote(e.name)} (table)` : quote(e.name),
+  );
+  const overviewParagraph = `This entity-relationship diagram, titled ${quote(title)}, models ${model.entities.length} ${model.entities.length === 1 ? 'entity' : 'entities'}: ${joinNaturalList(entityNames)}${model.relations.length > 0 ? `, connected by ${model.relations.length} ${model.relations.length === 1 ? 'relationship' : 'relationships'}` : ''}.`;
+
+  const stepBullets: string[] = [];
+  const entitySentences: string[] = [];
+  for (const entity of model.entities) {
+    const kindWord = entity.kind === 'table' ? 'Table' : 'Entity';
+    if (entity.attributes.length === 0) {
+      const sentence = `${kindWord} ${quote(entity.name)} has no attributes listed.`;
+      stepBullets.push(sentence);
+      entitySentences.push(sentence);
+    } else {
+      const attrList = joinNaturalList(
+        entity.attributes.map((a) =>
+          a.key ? `${quote(a.name)} (${a.type}, ${a.key})` : `${quote(a.name)} (${a.type})`,
+        ),
+      );
+      const sentence = `${kindWord} ${quote(entity.name)} has attributes ${attrList}.`;
+      stepBullets.push(sentence);
+      entitySentences.push(sentence);
+    }
+  }
+
+  const relationSentences: string[] = [];
+  for (const rel of model.relations) {
+    const relType = rel.identifying ? 'identifying' : 'non-identifying';
+    const labelText = cleanText(rel.label);
+    const labelPart = labelText ? ` (${quote(labelText)})` : '';
+    const sentence = `${quote(rel.from)} (${describeErCardinality(rel.leftCard)}) has a ${relType} relationship with ${quote(rel.to)} (${describeErCardinality(rel.rightCard)})${labelPart}.`;
+    stepBullets.push(sentence);
+    relationSentences.push(sentence);
+  }
+
+  const detailParagraphs: string[] = [];
+  if (entitySentences.length > 0) {
+    detailParagraphs.push(entitySentences.join(' '));
+  }
+  if (relationSentences.length > 0) {
+    detailParagraphs.push(relationSentences.join(' '));
+  }
+
+  return {
+    title,
+    overviewParagraph,
+    detailParagraphs,
+    stepBullets,
+    groupBullets: [],
+    walkthroughBullets: [],
+  };
+}
+
 /**
  * Extensible registry mapping each `DiagramType` to its natural-language narrator.
  * New diagram types (Class, ER, Folder Structure) can register their narrators here.
@@ -672,6 +761,7 @@ const NAIVE_NARRATOR_REGISTRY: Partial<Record<DiagramType, DiagramNarrator>> = {
   flowchart: narrateFlowchart,
   sequence: narrateSequence,
   class: narrateClassDiagram,
+  er: narrateErDiagram,
 };
 
 export function registerNaiveDiagramNarrator(

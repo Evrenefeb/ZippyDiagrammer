@@ -3,6 +3,7 @@ import {
   ArrowRightLeft,
   Boxes,
   Copy,
+  Database,
   FolderKanban,
   Pencil,
   PlayCircle,
@@ -177,6 +178,14 @@ export function ProjectPanel() {
                 <Boxes className="h-3.5 w-3.5 text-emerald-400" />
                 <span>{t.topBar.diagram.classDiagram}</span>
               </button>
+              <button
+                type="button"
+                onClick={() => handleAddDiagram('er')}
+                className="flex items-center justify-center gap-1.5 rounded-md bg-slate-800/90 px-2.5 py-2 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20"
+              >
+                <Database className="h-3.5 w-3.5 text-amber-400" />
+                <span>{t.topBar.diagram.erDiagram}</span>
+              </button>
             </div>
           )}
         </div>
@@ -246,6 +255,8 @@ export function ProjectPanel() {
                         <Workflow className="h-3.5 w-3.5 shrink-0 text-sky-400" />
                       ) : diagram.diagramType === 'class' ? (
                         <Boxes className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      ) : diagram.diagramType === 'er' ? (
+                        <Database className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                       ) : (
                         <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
                       )}
@@ -264,7 +275,9 @@ export function ProjectPanel() {
                           ? t.topBar.diagram.flowchart
                           : diagram.diagramType === 'class'
                             ? t.topBar.diagram.classDiagram
-                            : t.topBar.diagram.sequence}
+                            : diagram.diagramType === 'er'
+                              ? t.topBar.diagram.erDiagram
+                              : t.topBar.diagram.sequence}
                       </span>
                       {simCount > 0 && (
                         <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">

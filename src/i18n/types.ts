@@ -62,6 +62,7 @@ export interface LocaleDictionary {
       readonly flowchart: string;
       readonly sequence: string;
       readonly classDiagram: string;
+      readonly erDiagram: string;
       readonly newDiagram: string;
       readonly importDiagram: string;
       readonly exportDiagram: string;
@@ -89,6 +90,7 @@ export interface LocaleDictionary {
       readonly addNewFlowchart: string;
       readonly addNewSequence: string;
       readonly addNewClass: string;
+      readonly addNewEr: string;
     };
     readonly view: {
       readonly toggleLeftSidebar: string;
@@ -518,6 +520,46 @@ export interface LocaleDictionary {
     readonly duplicate: string;
     readonly deleteSelection: string;
     readonly doubleClickRename: string;
+    readonly footerHint: string;
+  };
+  readonly erDiagram: {
+    readonly paletteLabel: string;
+    readonly expandPalette: string;
+    readonly collapsePalette: string;
+    readonly autoArrange: string;
+    readonly addSection: string;
+    readonly addEntity: string;
+    readonly addTable: string;
+    readonly clickToPlace: string;
+    readonly newRelationship: string;
+    readonly leftLabel: string;
+    readonly rightLabel: string;
+    readonly identifyingSolid: string;
+    readonly cardinalities: {
+      readonly zeroOrOne: string;
+      readonly exactlyOne: string;
+      readonly zeroOrMore: string;
+      readonly oneOrMore: string;
+    };
+    readonly selectionHeading: string;
+    readonly addAttribute: string;
+    readonly addRow: string;
+    readonly entityStyleLabel: string;
+    readonly kindEntity: string;
+    readonly kindTable: string;
+    readonly edgeLabelHeading: string;
+    readonly edgeLabelPlaceholder: string;
+    readonly flipDirection: string;
+    readonly selectConnected: string;
+    readonly growSelection: string;
+    readonly copy: string;
+    readonly paste: string;
+    readonly duplicate: string;
+    readonly deleteSelection: string;
+    readonly doubleClickRename: string;
+    readonly toggleKeyHint: string;
+    readonly expandTable: string;
+    readonly collapseTable: string;
     readonly footerHint: string;
   };
 }
