@@ -190,15 +190,18 @@ function FlowchartCanvasInner({
         return;
       }
       const parsed = adapter.parse(mermaidSource);
+      const latest = store.getState();
       if (!parsed.ok) {
+        latest.reportSyntaxError(parsed.error);
         return;
       }
-      const latest = store.getState();
       if (
         latest.parsedDiagram?.rawSource !== parsed.value.rawSource ||
         latest.parsedDiagram?.diagramType !== 'flowchart'
       ) {
         commitValidRender(parsed.value, latest.lastUpdateSource);
+      } else if (latest.syntaxError !== null) {
+        latest.reportSyntaxError(null);
       }
     }, 150);
 

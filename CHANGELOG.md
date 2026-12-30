@@ -5,6 +5,30 @@ Format [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) prensiplerini te
 
 ---
 
+## [0.9.0] - 2026-12-30 — Stüdyo Arayüzü, Çoklu Diyagram Projeleri & Kalite Güvencesi (`M5`)
+
+`v0.9.0` sürümü ile birlikte 3 sütunlu hibrit stüdyo yerleşimi, çoklu diyagram proje yönetimi, simülasyon izolasyonu, özelleştirilebilir ızgara (grid), Light/Dark mod sadeleştirmesi ve tam kapsamlı Vitest + Playwright E2E + performans/güvenlik test paketi tamamlandı.
+
+### Eklendi (Added)
+- **Çoklu Diyagram Proje Sistemi (`useProjectStore`, `ProjectPanel`, `projectStorage`, `projectExporter`):** Tek bir proje altında birden fazla Flowchart ve Sequence diyagramı oluşturma, yeniden adlandırma, çoğaltma, silme ve `.json` (Proje Paketi — tüm layout, simülasyon ve animasyonlarla) / `.md` (Proje Özeti) olarak içe/dışa aktarma.
+- **Simülasyon & Animasyon İzolasyonu:** Diyagramlar arası geçişte ve diyagram tipi değişiminde her diyagramın kendi gömülü `simulationSteps` ve `animation.rules` verisi korunur; motorlar otomatik sıfırlanır.
+- **3 Sütunlu Stüdyo Yerleşimi (`AppShell`, `MermaidPreviewPanel`):** Sol `[ Proje | Simülasyon ]` paneli, orta etkileşimli tuval ve sağda boyutlandırılabilir `%50 / %50` canlı `CodeEditorPanel` + salt okunur `MermaidPreviewPanel`.
+- **Masaüstü Tarzı `TopBar` & Çakışmasız Kısayollar (`TopBar`, `menuCommands`, `menuLabels`, `HelpModals`):** `Dosya` (Proje), `Düzenle`, `Diyagram` (tip bazlı `Yeni` / `İçe Aktar` / `Dışa Aktar` + akış yönü + şablonlar), `Görünüm` (Light/Dark + özelleştirilebilir renk/kalınlıklı `Izgara` alt menüsü), `Oynat` ve `Yardım` menüleri; tarayıcı kısayollarıyla çakışmayan `Alt+Shift+*` / `Ctrl+*` kısayolları.
+- **Simülasyon Destekli Dışa Aktarma (`narrativeBuilder`, `svgExporter`, `mdExporter`):** `.md` ve LLM Prompt Şablonu çıktılarında adım adım okunabilir simülasyon/animasyon akışları; `.svg` çıktılarında saf CSS `@keyframes` simülasyon zaman çizelgesi ve opsiyonel `caption` çubuğu.
+- **Milestone 5 Test & Risk Denetimi (`M5.1` – `M5.3`):**
+  - `tests/fixtures/` örnek `.json`/`.mmd` dosyaları ve `project.test.ts`, `exporters.test.ts`, `ProjectPanel.test.tsx`, `ImportAIModal.test.tsx` (12 dosya, 94/94 Vitest testi).
+  - `tests/e2e/app.spec.ts`, `tests/e2e/export.spec.ts`, `tests/e2e/performance.spec.ts` (9/9 Playwright E2E + 55 düğümlü performans testi).
+  - `docs/risk-register.md` (`R-01` – `R-05` güvenlik ve performans denetim kaydı).
+
+### Değiştirildi (Changed)
+- **Light / Dark Mod Sadeleştirmesi:** Özel tema editörü (`ThemeEditorPanel`) ve `.theme.json` içe/dışa aktarma kaldırılarak sade Light ve Dark moduna geçildi.
+- **Kapsam Güncellemesi:** `Freeform` (`M6`) fazı proje kapsamından çıkarıldı.
+
+### Düzeltildi (Fixed)
+- **Flowchart Modunda `SyntaxErrorBanner`:** `FlowchartWorkspace` geçersiz Mermaid sözdizimi tespit ettiğinde artık `reportSyntaxError` çağırarak alt kurtarma şeridini (`Geri Al (Ctrl+Z)`) aktif eder.
+
+---
+
 ## [0.5.0] - 2026-12-29 — Dalga 5 (AI-Ready Export/Import, Obsidian SVG & LiveMermaid Görsel Editörler)
 
 Dalga 5 (`M4.1`, `M4.2`, `M4.3`) ile birlikte AI-ready dışa/içe aktarım, Obsidian uyumlu `<script>`-siz CSS `@keyframes` `.svg` dışa aktarımı ve LiveMermaid esintili görsel diyagram editörleri tamamlanarak doğrulandı.
