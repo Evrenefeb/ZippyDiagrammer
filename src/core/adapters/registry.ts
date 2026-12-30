@@ -1,5 +1,6 @@
 import type { DiagramAdapter, DiagramAdapterRegistry } from '@/core/contracts';
 import type { DiagramType } from '@/core/schema';
+import { classDiagramAdapter } from './classDiagram';
 import { flowchartAdapter } from './flowchart';
 import { sequenceAdapter } from './sequence';
 
@@ -38,7 +39,11 @@ export class DefaultDiagramAdapterRegistry implements DiagramAdapterRegistry {
 }
 
 export function createDefaultAdapterRegistry(): DiagramAdapterRegistry {
-  return new DefaultDiagramAdapterRegistry([flowchartAdapter, sequenceAdapter]);
+  return new DefaultDiagramAdapterRegistry([
+    flowchartAdapter,
+    sequenceAdapter,
+    classDiagramAdapter,
+  ]);
 }
 
 /**

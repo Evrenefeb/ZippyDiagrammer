@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   ArrowRightLeft,
+  Boxes,
   Check,
   ChevronDown,
   ChevronRight,
@@ -1136,11 +1137,9 @@ export function TopBar({
                     <SubMenuItem label={L.diagram.sequence}>
                       {renderDiagramTypeActions('sequence', 'Alt+Shift+S')}
                     </SubMenuItem>
-                    <MenuItem
-                      label={L.diagram.classDiagram}
-                      disabled
-                      onClick={() => {}}
-                    />
+                    <SubMenuItem label={L.diagram.classDiagram}>
+                      {renderDiagramTypeActions('class', 'Alt+Shift+C')}
+                    </SubMenuItem>
                   </SubMenuItem>
 
                   <SubMenuItem
@@ -1609,18 +1608,24 @@ export function TopBar({
               className={`flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium transition ${
                 diagramType === 'flowchart'
                   ? 'border-sky-500/35 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25'
-                  : 'border-indigo-500/35 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25'
+                  : diagramType === 'class'
+                    ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                    : 'border-indigo-500/35 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25'
               }`}
             >
               {diagramType === 'flowchart' ? (
                 <Workflow className="h-3 w-3" />
+              ) : diagramType === 'class' ? (
+                <Boxes className="h-3 w-3" />
               ) : (
                 <ArrowRightLeft className="h-3 w-3" />
               )}
               <span>
                 {diagramType === 'flowchart'
                   ? L.diagram.flowchart
-                  : L.diagram.sequence}
+                  : diagramType === 'class'
+                    ? L.diagram.classDiagram
+                    : L.diagram.sequence}
               </span>
               <ChevronDown className="h-3 w-3 opacity-75" />
             </button>
@@ -1655,6 +1660,10 @@ export function TopBar({
                 <MenuItem
                   label={L.diagram.addNewSequence}
                   onClick={() => handleAddDiagram('sequence')}
+                />
+                <MenuItem
+                  label={L.diagram.addNewClass}
+                  onClick={() => handleAddDiagram('class')}
                 />
               </div>
             )}

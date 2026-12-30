@@ -88,6 +88,7 @@ export interface LocaleDictionary {
       readonly projectDiagramsHeading: string;
       readonly addNewFlowchart: string;
       readonly addNewSequence: string;
+      readonly addNewClass: string;
     };
     readonly view: {
       readonly toggleLeftSidebar: string;
@@ -474,5 +475,49 @@ export interface LocaleDictionary {
     readonly clearSelectionAria: string;
     readonly clearSelectionTitle: string;
     readonly selectedSuffix: string;
+  };
+  readonly classDiagram: {
+    readonly paletteLabel: string;
+    readonly expandPalette: string;
+    readonly collapsePalette: string;
+    readonly autoArrange: string;
+    readonly addSection: string;
+    readonly addClass: string;
+    readonly addAbstractClass: string;
+    readonly addInterface: string;
+    readonly clickToPlace: string;
+    readonly newRelationship: string;
+    readonly relations: {
+      readonly association: string;
+      readonly inheritance: string;
+      readonly composition: string;
+      readonly aggregation: string;
+      readonly dependency: string;
+      readonly relationship: string;
+    };
+    readonly selectionHeading: string;
+    readonly addAttribute: string;
+    readonly addMethod: string;
+    readonly classKindLabel: string;
+    readonly kindClass: string;
+    readonly kindAbstract: string;
+    readonly kindInterface: string;
+    readonly colorSection: string;
+    readonly colorFill: string;
+    readonly colorBorder: string;
+    readonly colorText: string;
+    readonly clearColor: string;
+    readonly relationshipTypeLabel: string;
+    readonly edgeLabelHeading: string;
+    readonly edgeLabelPlaceholder: string;
+    readonly flipDirection: string;
+    readonly selectConnected: string;
+    readonly growSelection: string;
+    readonly copy: string;
+    readonly paste: string;
+    readonly duplicate: string;
+    readonly deleteSelection: string;
+    readonly doubleClickRename: string;
+    readonly footerHint: string;
   };
 }

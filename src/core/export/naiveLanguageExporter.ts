@@ -1,4 +1,8 @@
 import {
+  parseClassModel,
+  type ClassRelationKind,
+} from '@/components/classDiagram/classModel';
+import {
   parseFlowchartModel,
   type FlowchartDirection,
   type FlowchartEdgeItem,
@@ -556,6 +560,110 @@ function narrateGenericFallback(
   };
 }
 
+function describeClassRelationVerb(kind: ClassRelationKind): string {
+  switch (kind) {
+    case 'inheritance':
+      return 'inherits from';
+    case 'composition':
+      return 'is composed of';
+    case 'aggregation':
+      return 'aggregates';
+    case 'dependency':
+      return 'depends on';
+    case 'relationship':
+      return 'implements';
+    case 'association':
+    default:
+      return 'is associated with';
+  }
+}
+
+function narrateClassDiagram(
+  document: DiagramDocument,
+  cleanMermaid: string,
+): NaiveNarrativeModel {
+  const title = cleanText(document.title) || 'Untitled Class Diagram';
+  const model = parseClassModel(cleanMermaid);
+
+  if (model.classes.length === 0) {
+    return {
+      title,
+      overviewParagraph: `This class diagram, titled ${quote(title)}, currently has no classes, abstract classes, or interfaces defined.`,
+      detailParagraphs: [],
+      stepBullets: [],
+      groupBullets: [],
+      walkthroughBullets: [],
+    };
+  }
+
+  const classDescriptions = model.classes.map((cls) => {
+    const kindLabel =
+      cls.kind === 'abstract'
+        ? 'abstract class'
+        : cls.kind === 'interface'
+          ? 'interface'
+          : 'class';
+    return `${quote(cls.name)} (${kindLabel})`;
+  });
+
+  const overviewParagraph = `This class diagram, titled ${quote(title)}, defines ${model.classes.length} ${model.classes.length === 1 ? 'type' : 'types'}: ${joinNaturalList(classDescriptions)}${model.relations.length > 0 ? `, connected by ${model.relations.length} ${model.relations.length === 1 ? 'relationship' : 'relationships'}` : ''}.`;
+
+  const stepBullets: string[] = [];
+  const memberSentences: string[] = [];
+
+  for (const cls of model.classes) {
+    const kindPrefix =
+      cls.kind === 'abstract'
+        ? 'Abstract class'
+        : cls.kind === 'interface'
+          ? 'Interface'
+          : 'Class';
+    const parts: string[] = [];
+    if (cls.attributes.length > 0) {
+      parts.push(
+        `attributes ${joinNaturalList(cls.attributes.map((a) => quote(a)))}`,
+      );
+    }
+    if (cls.methods.length > 0) {
+      parts.push(
+        `methods ${joinNaturalList(cls.methods.map((m) => quote(m)))}`,
+      );
+    }
+    const sentence =
+      parts.length > 0
+        ? `${kindPrefix} ${quote(cls.name)} defines ${parts.join(' and ')}.`
+        : `${kindPrefix} ${quote(cls.name)} has no members listed.`;
+    stepBullets.push(sentence);
+    memberSentences.push(sentence);
+  }
+
+  const relationSentences: string[] = [];
+  for (const rel of model.relations) {
+    const verb = describeClassRelationVerb(rel.relationKind);
+    const labelSuffix = rel.label ? ` (${quote(rel.label)})` : '';
+    const sentence = `${quote(rel.from)} ${verb} ${quote(rel.to)}${labelSuffix}.`;
+    stepBullets.push(sentence);
+    relationSentences.push(sentence);
+  }
+
+  const detailParagraphs: string[] = [];
+  if (memberSentences.length > 0) {
+    detailParagraphs.push(memberSentences.join(' '));
+  }
+  if (relationSentences.length > 0) {
+    detailParagraphs.push(relationSentences.join(' '));
+  }
+
+  return {
+    title,
+    overviewParagraph,
+    detailParagraphs,
+    stepBullets,
+    groupBullets: [],
+    walkthroughBullets: [],
+  };
+}
+
 /**
  * Extensible registry mapping each `DiagramType` to its natural-language narrator.
  * New diagram types (Class, ER, Folder Structure) can register their narrators here.
@@ -563,6 +671,7 @@ function narrateGenericFallback(
 const NAIVE_NARRATOR_REGISTRY: Partial<Record<DiagramType, DiagramNarrator>> = {
   flowchart: narrateFlowchart,
   sequence: narrateSequence,
+  class: narrateClassDiagram,
 };
 
 export function registerNaiveDiagramNarrator(

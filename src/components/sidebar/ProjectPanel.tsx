@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   ArrowRightLeft,
+  Boxes,
   Copy,
   FolderKanban,
   Pencil,
@@ -151,7 +152,7 @@ export function ProjectPanel() {
           </button>
 
           {isAddMenuOpen && (
-            <div className="mt-1.5 grid grid-cols-2 gap-1.5 rounded-lg border border-slate-700 bg-slate-950 p-1.5 shadow-lg">
+            <div className="mt-1.5 grid grid-cols-1 gap-1 rounded-lg border border-slate-700 bg-slate-950 p-1.5 shadow-lg">
               <button
                 type="button"
                 onClick={() => handleAddDiagram('flowchart')}
@@ -167,6 +168,14 @@ export function ProjectPanel() {
               >
                 <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-400" />
                 <span>{t.topBar.diagram.sequence}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAddDiagram('class')}
+                className="flex items-center justify-center gap-1.5 rounded-md bg-slate-800/90 px-2.5 py-2 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/20"
+              >
+                <Boxes className="h-3.5 w-3.5 text-emerald-400" />
+                <span>{t.topBar.diagram.classDiagram}</span>
               </button>
             </div>
           )}
@@ -235,6 +244,8 @@ export function ProjectPanel() {
                     <div className="flex items-center gap-1.5">
                       {diagram.diagramType === 'flowchart' ? (
                         <Workflow className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                      ) : diagram.diagramType === 'class' ? (
+                        <Boxes className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                       ) : (
                         <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
                       )}
@@ -251,7 +262,9 @@ export function ProjectPanel() {
                       <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
                         {diagram.diagramType === 'flowchart'
                           ? t.topBar.diagram.flowchart
-                          : t.topBar.diagram.sequence}
+                          : diagram.diagramType === 'class'
+                            ? t.topBar.diagram.classDiagram
+                            : t.topBar.diagram.sequence}
                       </span>
                       {simCount > 0 && (
                         <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">

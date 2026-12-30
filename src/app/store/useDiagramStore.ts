@@ -76,6 +76,7 @@ const DEFAULT_THEME_ID = 'clean-modern' as const;
 const DEFAULT_TEMPLATES: Readonly<Record<DiagramType, string>> = {
   flowchart: 'flowchart TD\n  A[Start] --> B[End]',
   sequence: 'sequenceDiagram\n  Alice->>Bob: Hello Bob!\n  Bob-->>Alice: Hi Alice!',
+  class: 'classDiagram\n  class Animal {\n    +String name\n    +move()\n  }\n  class Dog {\n    +bark()\n  }\n  Dog --|> Animal',
 };
 
 const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {

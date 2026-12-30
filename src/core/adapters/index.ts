@@ -9,6 +9,8 @@ export { FlowchartAdapter, flowchartAdapter } from './flowchart';
 
 export { SequenceAdapter, sequenceAdapter } from './sequence';
 
+export { ClassDiagramAdapter, classDiagramAdapter } from './classDiagram';
+
 export {
   DefaultDiagramAdapterRegistry,
   createDefaultAdapterRegistry,

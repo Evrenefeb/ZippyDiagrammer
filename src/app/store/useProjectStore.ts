@@ -86,7 +86,12 @@ function makeUniqueDiagramTitle(
   if (explicitTitle && explicitTitle.trim().length > 0) {
     return explicitTitle.trim().slice(0, 120);
   }
-  const baseName = diagramType === 'sequence' ? 'Sequence' : 'Flowchart';
+  const baseName =
+    diagramType === 'sequence'
+      ? 'Sequence'
+      : diagramType === 'class'
+        ? 'Class'
+        : 'Flowchart';
   const countOfType =
     existingDiagrams.filter((d) => d.diagramType === diagramType).length + 1;
   return `${baseName} ${countOfType}`;

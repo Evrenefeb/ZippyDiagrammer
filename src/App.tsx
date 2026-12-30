@@ -4,6 +4,7 @@ import { useProjectStore } from '@/app/store/useProjectStore';
 import { renderMermaidWithAnnotations } from '@/components/canvas/mermaidRenderer';
 import { PlaybackDock } from '@/components/controls/PlaybackDock';
 import { SyntaxErrorBanner } from '@/components/controls/SyntaxErrorBanner';
+import { ClassWorkspace } from '@/components/classDiagram';
 import { FlowchartWorkspace } from '@/components/flowchart';
 import {
   AppShell,
@@ -229,6 +230,8 @@ export function App() {
         canvasSlot={
           diagramType === 'sequence' ? (
             <SequenceWorkspace style={canvasStyle} />
+          ) : diagramType === 'class' ? (
+            <ClassWorkspace style={canvasStyle} />
           ) : (
             <FlowchartWorkspace style={canvasStyle} />
           )
