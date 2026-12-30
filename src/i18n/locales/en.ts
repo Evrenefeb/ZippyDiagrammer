@@ -57,6 +57,8 @@ export const enLocale: LocaleDictionary = {
       exportJson: 'AI JSON (.json)',
       exportMd: 'Markdown + Simulation (.md)',
       exportSvg: 'Obsidian Animated SVG (.svg)',
+      exportNaiveTxt: 'Plain Language — Prose (.txt)',
+      exportNaiveMd: 'Plain Language — Structured (.md)',
       copyPrompt: 'Copy AI Prompt Template',
       direction: 'Flow Direction',
       directions: {

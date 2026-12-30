@@ -54,7 +54,7 @@ import {
   type DiagramTemplatePreset,
 } from './menuLabels';
 
-export type ExportFormat = 'json' | 'md' | 'svg';
+export type ExportFormat = 'json' | 'md' | 'svg' | 'naive-txt' | 'naive-md';
 export type ProjectExportFormat = 'project-json' | 'project-md';
 
 export interface TopBarProps {
@@ -259,6 +259,8 @@ export function TopBar({
     { format: 'json', label: L.diagram.exportJson },
     { format: 'md', label: L.diagram.exportMd },
     { format: 'svg', label: L.diagram.exportSvg },
+    { format: 'naive-txt', label: L.diagram.exportNaiveTxt },
+    { format: 'naive-md', label: L.diagram.exportNaiveMd },
   ];
 
   const [openMenu, setOpenMenu] = useState<TopMenuKey>(null);

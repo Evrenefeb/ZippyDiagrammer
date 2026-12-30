@@ -68,6 +68,8 @@ export interface LocaleDictionary {
       readonly exportJson: string;
       readonly exportMd: string;
       readonly exportSvg: string;
+      readonly exportNaiveTxt: string;
+      readonly exportNaiveMd: string;
       readonly copyPrompt: string;
       readonly direction: string;
       readonly directions: {

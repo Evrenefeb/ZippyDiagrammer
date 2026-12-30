@@ -57,6 +57,8 @@ export const trLocale: LocaleDictionary = {
       exportJson: 'YZ JSON (.json)',
       exportMd: 'Markdown + Simülasyon (.md)',
       exportSvg: 'Obsidian Animasyonlu SVG (.svg)',
+      exportNaiveTxt: 'Konuşma Dili — Düz Metin (EN .txt)',
+      exportNaiveMd: 'Konuşma Dili — Yapılandırılmış (EN .md)',
       copyPrompt: 'YZ İstem Şablonunu Kopyala',
       direction: 'Akış Yönü',
       directions: {

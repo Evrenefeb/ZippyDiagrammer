@@ -23,6 +23,7 @@ import {
   exportDiagramToJson,
 } from '@/core/export/jsonExporter';
 import { exportDiagramToMarkdown } from '@/core/export/mdExporter';
+import { exportDiagramToNaiveLanguage } from '@/core/export/naiveLanguageExporter';
 import {
   exportProjectToJson,
   exportProjectToMarkdown,
@@ -129,6 +130,28 @@ export function App() {
           includeMetadataComments: true,
         });
         fileTransfer.downloadMarkdown(md, doc.title);
+        return;
+      }
+
+      if (format === 'naive-txt') {
+        const prose = exportDiagramToNaiveLanguage(doc, {
+          style: 'prose',
+          includeSimulationWalkthrough: true,
+        });
+        fileTransfer.downloadFile({
+          filename: sanitizeFilename(`${doc.title}-plain`, '.txt'),
+          content: prose,
+          mimeType: 'text/plain;charset=utf-8',
+        });
+        return;
+      }
+
+      if (format === 'naive-md') {
+        const structured = exportDiagramToNaiveLanguage(doc, {
+          style: 'structured',
+          includeSimulationWalkthrough: true,
+        });
+        fileTransfer.downloadMarkdown(structured, `${doc.title}-plain`);
         return;
       }
 

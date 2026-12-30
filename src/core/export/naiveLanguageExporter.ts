@@ -1,0 +1,715 @@
+import {
+  parseFlowchartModel,
+  type FlowchartDirection,
+  type FlowchartEdgeItem,
+  type FlowchartNodeItem,
+  type FlowchartVisualShape,
+} from '@/components/flowchart/flowchartModel';
+import {
+  parseSequenceModel,
+  type SequenceFragmentItem,
+  type SequenceMessageItem,
+  type SequenceNoteItem,
+  type SequenceParticipantItem,
+  type SequenceTimelineItem,
+} from '@/components/sequence/sequenceModel';
+import { defaultAdapterRegistry, stripMetadataComments } from '@/core/adapters';
+import type { DiagramElement } from '@/core/contracts';
+import {
+  DiagramDocumentSchema,
+  type DiagramDocument,
+  type DiagramType,
+  type SimulationStep,
+} from '@/core/schema';
+
+export type NaiveExportStyle = 'prose' | 'structured';
+
+export interface NaiveLanguageExportOptions {
+  /**
+   * Output style:
+   * - `'prose'`: Pure plain-language paragraphs (`.txt`, no Markdown syntax or bullet markers).
+   * - `'structured'`: Hybrid Markdown with a summary paragraph followed by bulleted step-by-step flow (`.md`).
+   */
+  readonly style?: NaiveExportStyle;
+  /**
+   * Whether to include natural-language walkthrough highlights when simulation steps exist.
+   * Defaults to `true`.
+   */
+  readonly includeSimulationWalkthrough?: boolean;
+}
+
+export interface NaiveNarrativeModel {
+  readonly title: string;
+  readonly overviewParagraph: string;
+  readonly detailParagraphs: readonly string[];
+  readonly stepBullets: readonly string[];
+  readonly groupBullets: readonly string[];
+  readonly walkthroughBullets: readonly string[];
+  readonly walkthroughParagraph?: string;
+}
+
+export type DiagramNarrator = (
+  document: DiagramDocument,
+  cleanMermaid: string,
+) => NaiveNarrativeModel;
+
+function cleanText(raw: string): string {
+  return raw.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function quote(label: string): string {
+  return `"${cleanText(label)}"`;
+}
+
+function joinNaturalList(items: readonly string[]): string {
+  if (items.length === 0) {
+    return '';
+  }
+  if (items.length === 1) {
+    return items[0] ?? '';
+  }
+  if (items.length === 2) {
+    return `${items[0]} and ${items[1]}`;
+  }
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+}
+
+function describeDirection(direction: FlowchartDirection): string {
+  switch (direction) {
+    case 'LR':
+      return 'from left to right';
+    case 'RL':
+      return 'from right to left';
+    case 'BT':
+      return 'from bottom to top';
+    case 'TB':
+    case 'TD':
+    default:
+      return 'from top to bottom';
+  }
+}
+
+function describeShapeRole(shape: FlowchartVisualShape): string {
+  switch (shape) {
+    case 'rhombus':
+      return 'decision';
+    case 'cylinder':
+      return 'database';
+    case 'parallelogram':
+      return 'input/output step';
+    case 'subroutine':
+      return 'subprocess';
+    case 'hexagon':
+      return 'preparation step';
+    case 'circle':
+      return 'connector';
+    case 'stadium':
+      return 'endpoint';
+    case 'rect':
+    case 'round':
+    default:
+      return 'step';
+  }
+}
+
+function describeNodeWithRole(node: FlowchartNodeItem): string {
+  const label = quote(node.label || node.id);
+  if (node.shape === 'rhombus') {
+    return `the ${label} decision`;
+  }
+  if (node.shape === 'cylinder') {
+    return `the ${label} database`;
+  }
+  if (node.shape === 'subroutine') {
+    return `the ${label} subprocess`;
+  }
+  if (node.shape === 'parallelogram') {
+    return `the ${label} input/output step`;
+  }
+  return label;
+}
+
+function describeEdgeQualifier(edge: FlowchartEdgeItem): string {
+  if (edge.lineStyle === 'dotted') {
+    return 'via an optional/dotted link';
+  }
+  if (edge.lineStyle === 'thick') {
+    return 'along the primary path';
+  }
+  return '';
+}
+
+function narrateFlowchart(
+  document: DiagramDocument,
+  cleanMermaid: string,
+): NaiveNarrativeModel {
+  const title = cleanText(document.title) || 'Untitled Flowchart';
+  const model = parseFlowchartModel(cleanMermaid);
+  const nodeById = new Map<string, FlowchartNodeItem>();
+  for (const node of model.nodes) {
+    nodeById.set(node.id, node);
+  }
+
+  const visibleEdges = model.edges.filter((e) => e.lineStyle !== 'invisible');
+  const outgoing = new Map<string, FlowchartEdgeItem[]>();
+  const incomingCount = new Map<string, number>();
+
+  for (const node of model.nodes) {
+    outgoing.set(node.id, []);
+    incomingCount.set(node.id, 0);
+  }
+
+  for (const edge of visibleEdges) {
+    outgoing.get(edge.from)?.push(edge);
+    incomingCount.set(edge.to, (incomingCount.get(edge.to) ?? 0) + 1);
+  }
+
+  if (model.nodes.length === 0) {
+    return {
+      title,
+      overviewParagraph: `This flowchart, titled ${quote(title)}, currently has no steps defined.`,
+      detailParagraphs: [],
+      stepBullets: [],
+      groupBullets: [],
+      walkthroughBullets: [],
+    };
+  }
+
+  const startNodes = model.nodes.filter((n) => (incomingCount.get(n.id) ?? 0) === 0);
+  const entryNodes = startNodes.length > 0 ? startNodes : [model.nodes[0]!];
+  const endNodes = model.nodes.filter(
+    (n) => (outgoing.get(n.id)?.length ?? 0) === 0 && (incomingCount.get(n.id) ?? 0) > 0,
+  );
+  const isolatedNodes = model.nodes.filter(
+    (n) => (outgoing.get(n.id)?.length ?? 0) === 0 && (incomingCount.get(n.id) ?? 0) === 0,
+  );
+
+  const overviewParts: string[] = [
+    `This flowchart, titled ${quote(title)}, describes a process flowing ${describeDirection(model.direction)} across ${model.nodes.length} ${model.nodes.length === 1 ? 'step' : 'steps'}${visibleEdges.length > 0 ? ` and ${visibleEdges.length} ${visibleEdges.length === 1 ? 'connection' : 'connections'}` : ''}.`,
+  ];
+
+  const connectedEntries = entryNodes.filter((n) => (outgoing.get(n.id)?.length ?? 0) > 0);
+  if (connectedEntries.length === 1 && connectedEntries[0]) {
+    overviewParts.push(`The process begins at ${quote(connectedEntries[0].label)}.`);
+  } else if (connectedEntries.length > 1) {
+    overviewParts.push(
+      `The process has ${connectedEntries.length} entry points: ${joinNaturalList(connectedEntries.map((n) => quote(n.label)))}.`,
+    );
+  }
+
+  if (endNodes.length === 1 && endNodes[0]) {
+    overviewParts.push(`It concludes at ${quote(endNodes[0].label)}.`);
+  } else if (endNodes.length > 1) {
+    overviewParts.push(
+      `It can conclude at ${joinNaturalList(endNodes.map((n) => quote(n.label)))}.`,
+    );
+  }
+
+  // Traverse in BFS order from entry nodes so the narrative follows natural execution order.
+  const visitedOrder: FlowchartNodeItem[] = [];
+  const visitedSet = new Set<string>();
+  const queue: FlowchartNodeItem[] = [...entryNodes];
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current || visitedSet.has(current.id)) {
+      continue;
+    }
+    visitedSet.add(current.id);
+    visitedOrder.push(current);
+
+    for (const edge of outgoing.get(current.id) ?? []) {
+      const target = nodeById.get(edge.to);
+      if (target && !visitedSet.has(target.id)) {
+        queue.push(target);
+      }
+    }
+  }
+
+  // Append any disconnected cycle nodes not reached from entry points.
+  for (const node of model.nodes) {
+    if (!visitedSet.has(node.id)) {
+      visitedSet.add(node.id);
+      visitedOrder.push(node);
+    }
+  }
+
+  const indexMap = new Map<string, number>();
+  visitedOrder.forEach((n, idx) => indexMap.set(n.id, idx));
+
+  const stepBullets: string[] = [];
+  const flowSentences: string[] = [];
+
+  for (const node of visitedOrder) {
+    const outs = outgoing.get(node.id) ?? [];
+    if (outs.length === 0) {
+      continue;
+    }
+
+    const sourceIndex = indexMap.get(node.id) ?? 0;
+    const isStart = connectedEntries.some((e) => e.id === node.id);
+
+    if (outs.length === 1 && outs[0]) {
+      const edge = outs[0];
+      const target = nodeById.get(edge.to);
+      const targetText = target ? describeNodeWithRole(target) : quote(edge.to);
+      const isLoopBack = (indexMap.get(edge.to) ?? Infinity) <= sourceIndex;
+      const edgeLabel = cleanText(edge.label);
+      const qualifier = describeEdgeQualifier(edge);
+      const verb = isLoopBack
+        ? 'loops back to'
+        : isStart
+          ? 'proceeds to'
+          : 'moves to';
+      const labelPart = edgeLabel ? ` when ${quote(edgeLabel)}` : '';
+      const qualifierPart = qualifier ? ` ${qualifier}` : '';
+      const sentence = `From ${describeNodeWithRole(node)}, the flow ${verb} ${targetText}${labelPart}${qualifierPart}.`;
+      stepBullets.push(sentence);
+      flowSentences.push(sentence);
+    } else {
+      const branchClauses = outs.map((edge) => {
+        const target = nodeById.get(edge.to);
+        const targetText = target ? describeNodeWithRole(target) : quote(edge.to);
+        const isLoopBack = (indexMap.get(edge.to) ?? Infinity) <= sourceIndex;
+        const edgeLabel = cleanText(edge.label);
+        const action = isLoopBack ? `loops back to ${targetText}` : `goes to ${targetText}`;
+        if (edgeLabel) {
+          return `if ${quote(edgeLabel)}, it ${action}`;
+        }
+        return `it can go to ${targetText}`;
+      });
+
+      const lead =
+        node.shape === 'rhombus'
+          ? `At the ${quote(node.label)} decision, the flow branches:`
+          : `From ${describeNodeWithRole(node)}, the flow splits:`;
+      const sentence = `${lead} ${branchClauses.join('; ')}.`;
+      stepBullets.push(sentence);
+      flowSentences.push(sentence);
+    }
+  }
+
+  if (isolatedNodes.length > 0) {
+    const isolatedList = joinNaturalList(
+      isolatedNodes.map((n) => `${quote(n.label)} (${describeShapeRole(n.shape)})`),
+    );
+    const sentence = `Additionally, ${isolatedList} ${isolatedNodes.length === 1 ? 'appears' : 'appear'} in the diagram without direct connections.`;
+    stepBullets.push(sentence);
+    flowSentences.push(sentence);
+  }
+
+  const groupBullets: string[] = [];
+  const groupSentences: string[] = [];
+  for (const sg of model.subgraphs) {
+    const members = model.nodes.filter((n) => n.parentSubgraphId === sg.id);
+    if (members.length === 0) {
+      const sentence = `The group ${quote(sg.title)} is defined as an empty container.`;
+      groupBullets.push(sentence);
+      groupSentences.push(sentence);
+    } else {
+      const memberList = joinNaturalList(members.map((m) => quote(m.label)));
+      const sentence = `The group ${quote(sg.title)} contains ${memberList}.`;
+      groupBullets.push(sentence);
+      groupSentences.push(sentence);
+    }
+  }
+
+  const detailParagraphs: string[] = [];
+  if (flowSentences.length > 0) {
+    detailParagraphs.push(flowSentences.join(' '));
+  }
+  if (groupSentences.length > 0) {
+    detailParagraphs.push(groupSentences.join(' '));
+  }
+
+  return {
+    title,
+    overviewParagraph: overviewParts.join(' '),
+    detailParagraphs,
+    stepBullets,
+    groupBullets,
+    walkthroughBullets: [],
+  };
+}
+
+function getParticipantDisplayName(
+  id: string,
+  participantMap: ReadonlyMap<string, SequenceParticipantItem>,
+): string {
+  const item = participantMap.get(id);
+  if (!item) {
+    return cleanText(id);
+  }
+  return cleanText(item.alias || item.id);
+}
+
+function describeSequenceMessage(
+  msg: SequenceMessageItem,
+  participantMap: ReadonlyMap<string, SequenceParticipantItem>,
+): string {
+  const fromName = getParticipantDisplayName(msg.from, participantMap);
+  const toName = getParticipantDisplayName(msg.to, participantMap);
+  const text = cleanText(msg.text);
+  const msgContent = text ? quote(text) : 'a message';
+
+  if (msg.from === msg.to) {
+    return `${fromName} performs an internal action: ${msgContent}.`;
+  }
+
+  switch (msg.arrow) {
+    case '-->>':
+    case '-->':
+      return `${fromName} responds to ${toName} with ${msgContent}.`;
+    case '-x':
+    case '--x':
+      return `${fromName} sends a terminated call ${msgContent} to ${toName}.`;
+    case '-)':
+    case '--)':
+      return `${fromName} sends an asynchronous message ${msgContent} to ${toName}.`;
+    case '->>':
+    case '->':
+    default:
+      return `${fromName} sends ${msgContent} to ${toName}.`;
+  }
+}
+
+function describeSequenceNote(
+  note: SequenceNoteItem,
+  participantMap: ReadonlyMap<string, SequenceParticipantItem>,
+): string {
+  const nameA = getParticipantDisplayName(note.participantA, participantMap);
+  const text = cleanText(note.text);
+  if (note.participantB) {
+    const nameB = getParticipantDisplayName(note.participantB, participantMap);
+    return `Note spanning ${nameA} and ${nameB}: ${text}.`;
+  }
+  const pos =
+    note.placement === 'left of'
+      ? `to the left of ${nameA}`
+      : note.placement === 'right of'
+        ? `to the right of ${nameA}`
+        : `for ${nameA}`;
+  return `Note ${pos}: ${text}.`;
+}
+
+function collectSequenceItems(
+  items: readonly SequenceTimelineItem[],
+  participantMap: ReadonlyMap<string, SequenceParticipantItem>,
+  indentLevel: number,
+  bullets: string[],
+  proseSentences: string[],
+): void {
+  const prefix = indentLevel > 0 ? '  '.repeat(indentLevel) : '';
+
+  for (const item of items) {
+    if (item.kind === 'message') {
+      const sentence = describeSequenceMessage(item, participantMap);
+      bullets.push(`${prefix}${sentence}`);
+      proseSentences.push(sentence);
+      continue;
+    }
+
+    if (item.kind === 'note') {
+      const sentence = describeSequenceNote(item, participantMap);
+      bullets.push(`${prefix}${sentence}`);
+      proseSentences.push(sentence);
+      continue;
+    }
+
+    if (item.kind === 'fragment') {
+      describeSequenceFragment(item, participantMap, indentLevel, bullets, proseSentences);
+    }
+  }
+}
+
+function describeSequenceFragment(
+  fragment: SequenceFragmentItem,
+  participantMap: ReadonlyMap<string, SequenceParticipantItem>,
+  indentLevel: number,
+  bullets: string[],
+  proseSentences: string[],
+): void {
+  const prefix = indentLevel > 0 ? '  '.repeat(indentLevel) : '';
+
+  fragment.branches.forEach((branch, index) => {
+    const label = cleanText(branch.label);
+    let header: string;
+
+    if (fragment.fragmentKind === 'loop') {
+      header = label ? `Repeating while ${quote(label)}:` : 'In a repeating loop:';
+    } else if (fragment.fragmentKind === 'opt') {
+      header = label ? `Optionally, when ${quote(label)}:` : 'Optionally:';
+    } else if (fragment.fragmentKind === 'alt') {
+      if (index === 0) {
+        header = label ? `If ${quote(label)}:` : 'In the primary condition:';
+      } else {
+        header = label ? `Otherwise, if ${quote(label)}:` : 'Otherwise:';
+      }
+    } else if (fragment.fragmentKind === 'par') {
+      if (index === 0) {
+        header = label ? `In parallel (${quote(label)}):` : 'In parallel:';
+      } else {
+        header = label ? `Meanwhile (${quote(label)}):` : 'Meanwhile:';
+      }
+    } else if (fragment.fragmentKind === 'critical') {
+      if (index === 0) {
+        header = label ? `In a critical section (${quote(label)}):` : 'In a critical section:';
+      } else {
+        header = label ? `Fallback option (${quote(label)}):` : 'Fallback option:';
+      }
+    } else {
+      header = label ? `When ${quote(label)}, the flow breaks out:` : 'The flow breaks out:';
+    }
+
+    bullets.push(`${prefix}${header}`);
+    proseSentences.push(header);
+    collectSequenceItems(
+      branch.items,
+      participantMap,
+      indentLevel + 1,
+      bullets,
+      proseSentences,
+    );
+  });
+}
+
+function narrateSequence(
+  document: DiagramDocument,
+  cleanMermaid: string,
+): NaiveNarrativeModel {
+  const title = cleanText(document.title) || 'Untitled Sequence Diagram';
+  const model = parseSequenceModel(cleanMermaid);
+  const participantMap = new Map<string, SequenceParticipantItem>();
+  for (const p of model.participants) {
+    participantMap.set(p.id, p);
+  }
+
+  if (model.participants.length === 0 && model.items.length === 0) {
+    return {
+      title,
+      overviewParagraph: `This sequence diagram, titled ${quote(title)}, currently has no participants or interactions defined.`,
+      detailParagraphs: [],
+      stepBullets: [],
+      groupBullets: [],
+      walkthroughBullets: [],
+    };
+  }
+
+  const participantDescriptions = model.participants.map((p) => {
+    const name = cleanText(p.alias || p.id);
+    return p.kind === 'actor' ? `${name} (actor)` : name;
+  });
+
+  const overviewParts: string[] = [
+    `This sequence diagram, titled ${quote(title)}, illustrates the interactions between ${joinNaturalList(participantDescriptions)}.`,
+  ];
+
+  if (model.autonumber) {
+    overviewParts.push('Messages are numbered sequentially in the diagram.');
+  }
+
+  const stepBullets: string[] = [];
+  const proseSentences: string[] = [];
+  collectSequenceItems(model.items, participantMap, 0, stepBullets, proseSentences);
+
+  return {
+    title,
+    overviewParagraph: overviewParts.join(' '),
+    detailParagraphs: proseSentences.length > 0 ? [proseSentences.join(' ')] : [],
+    stepBullets,
+    groupBullets: [],
+    walkthroughBullets: [],
+  };
+}
+
+function narrateGenericFallback(
+  document: DiagramDocument,
+  cleanMermaid: string,
+): NaiveNarrativeModel {
+  const title = cleanText(document.title) || 'Untitled Diagram';
+  const adapter = defaultAdapterRegistry.get(document.diagramType);
+  const parsed = adapter?.parse(cleanMermaid);
+
+  if (!parsed || !parsed.ok || parsed.value.elements.length === 0) {
+    return {
+      title,
+      overviewParagraph: `This ${document.diagramType} diagram, titled ${quote(title)}, currently has no parsed elements.`,
+      detailParagraphs: [],
+      stepBullets: [],
+      groupBullets: [],
+      walkthroughBullets: [],
+    };
+  }
+
+  const names = parsed.value.elements
+    .map((el) => cleanText(el.label))
+    .filter((label) => label.length > 0);
+
+  const overviewParagraph = `This ${document.diagramType} diagram, titled ${quote(title)}, contains ${parsed.value.elements.length} elements including ${joinNaturalList(names.slice(0, 8))}.`;
+  return {
+    title,
+    overviewParagraph,
+    detailParagraphs: [],
+    stepBullets: names.map((n) => `Element: ${quote(n)}.`),
+    groupBullets: [],
+    walkthroughBullets: [],
+  };
+}
+
+/**
+ * Extensible registry mapping each `DiagramType` to its natural-language narrator.
+ * New diagram types (Class, ER, Folder Structure) can register their narrators here.
+ */
+const NAIVE_NARRATOR_REGISTRY: Partial<Record<DiagramType, DiagramNarrator>> = {
+  flowchart: narrateFlowchart,
+  sequence: narrateSequence,
+};
+
+export function registerNaiveDiagramNarrator(
+  diagramType: DiagramType,
+  narrator: DiagramNarrator,
+): void {
+  NAIVE_NARRATOR_REGISTRY[diagramType] = narrator;
+}
+
+function buildElementLookup(
+  document: DiagramDocument,
+  cleanMermaid: string,
+): Map<string, DiagramElement> {
+  const map = new Map<string, DiagramElement>();
+  const adapter = defaultAdapterRegistry.get(document.diagramType);
+  if (!adapter) {
+    return map;
+  }
+  const parsed = adapter.parse(cleanMermaid);
+  if (!parsed.ok) {
+    return map;
+  }
+  for (const el of parsed.value.elements) {
+    map.set(el.zdId, el);
+  }
+  return map;
+}
+
+function describeSimulationStepNaturally(
+  step: SimulationStep,
+  elements: ReadonlyMap<string, DiagramElement>,
+  index: number,
+): string {
+  const el = elements.get(step.targetId);
+  let targetPhrase = quote(step.targetId);
+
+  if (el) {
+    const label = cleanText(el.label);
+    if ((el.kind === 'edge' || el.kind === 'message') && el.fromZdId && el.toZdId) {
+      const fromEl = elements.get(el.fromZdId);
+      const toEl = elements.get(el.toZdId);
+      const fromName = cleanText(fromEl?.label ?? el.fromZdId);
+      const toName = cleanText(toEl?.label ?? el.toZdId);
+      const hasDistinctLabel =
+        label.length > 0 && label !== el.zdId && label !== `${fromName} -> ${toName}`;
+      targetPhrase = hasDistinctLabel
+        ? `the transition from ${quote(fromName)} to ${quote(toName)} (${quote(label)})`
+        : `the transition from ${quote(fromName)} to ${quote(toName)}`;
+    } else if (label.length > 0) {
+      targetPhrase = quote(label);
+    }
+  }
+
+  const caption = step.caption ? cleanText(step.caption) : '';
+  const lead = index === 0 ? 'First' : 'Next';
+  if (caption) {
+    return `${lead}, focus moves to ${targetPhrase}: ${caption}.`;
+  }
+  return `${lead}, focus moves to ${targetPhrase}.`;
+}
+
+function buildNarrativeModel(
+  document: DiagramDocument,
+  includeSimulationWalkthrough: boolean,
+): NaiveNarrativeModel {
+  const validatedDoc = DiagramDocumentSchema.parse(document);
+  const cleanMermaid = stripMetadataComments(validatedDoc.mermaidSource).trim();
+  const narrator =
+    NAIVE_NARRATOR_REGISTRY[validatedDoc.diagramType] ?? narrateGenericFallback;
+  const base = narrator(validatedDoc, cleanMermaid);
+
+  if (!includeSimulationWalkthrough || validatedDoc.simulationSteps.length === 0) {
+    return base;
+  }
+
+  const elements = buildElementLookup(validatedDoc, cleanMermaid);
+  const sortedSteps = [...validatedDoc.simulationSteps].sort(
+    (a, b) => a.order - b.order,
+  );
+  const walkthroughBullets = sortedSteps.map((step, idx) =>
+    describeSimulationStepNaturally(step, elements, idx),
+  );
+  const walkthroughParagraph = `In the guided walkthrough: ${walkthroughBullets.join(' ')}`;
+
+  return {
+    ...base,
+    walkthroughBullets,
+    walkthroughParagraph,
+  };
+}
+
+/**
+ * Exports a `DiagramDocument` into clean, human-readable English natural language.
+ * - `style: 'prose'` produces pure plain text paragraphs (`.txt`).
+ * - `style: 'structured'` produces a Markdown document with an overview paragraph
+ *   followed by a bulleted step-by-step flow (`.md`).
+ */
+export function exportDiagramToNaiveLanguage(
+  document: DiagramDocument,
+  options: NaiveLanguageExportOptions = {},
+): string {
+  const style: NaiveExportStyle = options.style ?? 'prose';
+  const includeSimulationWalkthrough =
+    options.includeSimulationWalkthrough ?? true;
+
+  const narrative = buildNarrativeModel(document, includeSimulationWalkthrough);
+
+  if (style === 'prose') {
+    const paragraphs: string[] = [narrative.overviewParagraph];
+    for (const para of narrative.detailParagraphs) {
+      if (para.trim().length > 0) {
+        paragraphs.push(para);
+      }
+    }
+    if (narrative.walkthroughParagraph) {
+      paragraphs.push(narrative.walkthroughParagraph);
+    }
+    return `${paragraphs.join('\n\n')}\n`;
+  }
+
+  const lines: string[] = [`# ${narrative.title}`, '', narrative.overviewParagraph, ''];
+
+  if (narrative.stepBullets.length > 0) {
+    lines.push('## Step-by-Step Flow', '');
+    for (const bullet of narrative.stepBullets) {
+      const leadingSpaces = bullet.match(/^(\s*)/)?.[1] ?? '';
+      const content = bullet.trimStart();
+      lines.push(`${leadingSpaces}- ${content}`);
+    }
+    lines.push('');
+  }
+
+  if (narrative.groupBullets.length > 0) {
+    lines.push('## Groups', '');
+    for (const bullet of narrative.groupBullets) {
+      lines.push(`- ${bullet}`);
+    }
+    lines.push('');
+  }
+
+  if (narrative.walkthroughBullets.length > 0) {
+    lines.push('## Walkthrough Highlights', '');
+    narrative.walkthroughBullets.forEach((step, idx) => {
+      lines.push(`${idx + 1}. ${step}`);
+    });
+    lines.push('');
+  }
+
+  return lines.join('\n');
+}
