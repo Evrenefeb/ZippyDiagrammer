@@ -71,10 +71,63 @@ interface StoredPosition {
   readonly y: number;
 }
 
+interface StoredEdgeHandles {
+  readonly sourceHandle?: string;
+  readonly targetHandle?: string;
+}
+
 interface ClipboardPayload {
   readonly classes: readonly ClassNodeItem[];
   readonly relations: readonly ClassRelationItem[];
   readonly positions: Readonly<Record<string, StoredPosition>>;
+}
+
+function loadClassEdgeHandles(
+  diagramId: string,
+): Record<string, StoredEdgeHandles> {
+  try {
+    const raw = window.localStorage.getItem(`zd:class-handles:${diagramId}`);
+    if (!raw) {
+      return {};
+    }
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') {
+      return {};
+    }
+    const result: Record<string, StoredEdgeHandles> = {};
+    for (const [key, val] of Object.entries(
+      parsed as Record<string, unknown>,
+    )) {
+      if (val && typeof val === 'object') {
+        const entry = val as Partial<StoredEdgeHandles>;
+        result[key] = {
+          ...(typeof entry.sourceHandle === 'string' && entry.sourceHandle
+            ? { sourceHandle: entry.sourceHandle }
+            : {}),
+          ...(typeof entry.targetHandle === 'string' && entry.targetHandle
+            ? { targetHandle: entry.targetHandle }
+            : {}),
+        };
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function saveClassEdgeHandles(
+  diagramId: string,
+  handles: Record<string, StoredEdgeHandles>,
+): void {
+  try {
+    window.localStorage.setItem(
+      `zd:class-handles:${diagramId}`,
+      JSON.stringify(handles),
+    );
+  } catch {
+    // Ignore storage quota errors for non-critical layout cache
+  }
 }
 
 function loadClassLayout(diagramId: string): Record<string, StoredPosition> {
@@ -359,6 +412,7 @@ function ClassWorkspaceInner({
   const [clipboard, setClipboard] = useState<ClipboardPayload | null>(null);
 
   const positionsRef = useRef<Record<string, StoredPosition>>({});
+  const edgeHandlesRef = useRef<Record<string, StoredEdgeHandles>>({});
   const mermaidSourceRef = useRef(mermaidSource);
   mermaidSourceRef.current = mermaidSource;
 
@@ -374,6 +428,7 @@ function ClassWorkspaceInner({
   // Load persisted layout per diagramId
   useEffect(() => {
     positionsRef.current = loadClassLayout(diagramId);
+    edgeHandlesRef.current = loadClassEdgeHandles(diagramId);
   }, [diagramId]);
 
   // Parse & validate Mermaid source for SyntaxErrorBanner and store parsedDiagram
@@ -561,19 +616,25 @@ function ClassWorkspaceInner({
     });
 
     const selectedEdgeSet = new Set(selectedEdgeIds);
-    const nextEdges: ClassRfEdge[] = model.relations.map((rel) => ({
-      id: rel.zdId,
-      type: 'classEdge',
-      source: rel.from,
-      target: rel.to,
-      selected: selectedEdgeSet.has(rel.zdId),
-      data: {
-        zdId: rel.zdId,
-        label: rel.label,
-        relationKind: rel.relationKind,
-        onRename: handleRenameEdge,
-      },
-    }));
+    const savedHandles = edgeHandlesRef.current;
+    const nextEdges: ClassRfEdge[] = model.relations.map((rel) => {
+      const boundHandles = savedHandles[rel.zdId];
+      return {
+        id: rel.zdId,
+        type: 'classEdge',
+        source: rel.from,
+        target: rel.to,
+        sourceHandle: boundHandles?.sourceHandle ?? 'bottom-center',
+        targetHandle: boundHandles?.targetHandle ?? 'top-center',
+        selected: selectedEdgeSet.has(rel.zdId),
+        data: {
+          zdId: rel.zdId,
+          label: rel.label,
+          relationKind: rel.relationKind,
+          onRename: handleRenameEdge,
+        },
+      };
+    });
 
     setRfNodes(nextNodes);
     setRfEdges(nextEdges);
@@ -622,6 +683,18 @@ function ClassWorkspaceInner({
       ).length;
       const zdId = makeClassEdgeZdId(connection.source, connection.target, occ);
 
+      const nextEdgeHandles = { ...edgeHandlesRef.current };
+      nextEdgeHandles[zdId] = {
+        ...(connection.sourceHandle
+          ? { sourceHandle: connection.sourceHandle }
+          : {}),
+        ...(connection.targetHandle
+          ? { targetHandle: connection.targetHandle }
+          : {}),
+      };
+      edgeHandlesRef.current = nextEdgeHandles;
+      saveClassEdgeHandles(diagramId, nextEdgeHandles);
+
       commitModel({
         ...cur,
         relations: [
@@ -637,7 +710,7 @@ function ClassWorkspaceInner({
         ],
       });
     },
-    [commitModel, defaultRelationKind],
+    [commitModel, defaultRelationKind, diagramId],
   );
 
   const handleSelectionChange: OnSelectionChangeFunc = useCallback(
@@ -730,7 +803,9 @@ function ClassWorkspaceInner({
   const handleAutoArrange = useCallback(() => {
     const computed = computeClassDagreLayout(modelRef.current);
     positionsRef.current = { ...positionsRef.current, ...computed };
+    edgeHandlesRef.current = {};
     saveClassLayout(diagramId, positionsRef.current);
+    saveClassEdgeHandles(diagramId, edgeHandlesRef.current);
     setRfNodes((prev) =>
       prev.map((node) => {
         const nextPos = computed[node.data.zdId];
@@ -858,6 +933,37 @@ function ClassWorkspaceInner({
   const handleFlipEdgeDirection = useCallback(
     (edgeZdId: string) => {
       const cur = modelRef.current;
+      const target = cur.relations.find((r) => r.zdId === edgeZdId);
+      if (target) {
+        const prevHandles = edgeHandlesRef.current[edgeZdId];
+        if (prevHandles) {
+          const flippedFrom = target.to;
+          const flippedTo = target.from;
+          const flippedOcc = cur.relations.filter(
+            (r) =>
+              r.zdId !== edgeZdId &&
+              r.from === flippedFrom &&
+              r.to === flippedTo,
+          ).length;
+          const nextZdId = makeClassEdgeZdId(
+            flippedFrom,
+            flippedTo,
+            flippedOcc,
+          );
+          const nextHandles = { ...edgeHandlesRef.current };
+          delete nextHandles[edgeZdId];
+          nextHandles[nextZdId] = {
+            ...(prevHandles.targetHandle
+              ? { sourceHandle: prevHandles.targetHandle }
+              : {}),
+            ...(prevHandles.sourceHandle
+              ? { targetHandle: prevHandles.sourceHandle }
+              : {}),
+          };
+          edgeHandlesRef.current = nextHandles;
+          saveClassEdgeHandles(diagramId, nextHandles);
+        }
+      }
       commitModel({
         ...cur,
         relations: cur.relations.map((r) =>
@@ -865,7 +971,7 @@ function ClassWorkspaceInner({
         ),
       });
     },
-    [commitModel],
+    [commitModel, diagramId],
   );
 
   // Selection Utilities
