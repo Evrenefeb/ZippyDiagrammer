@@ -5,6 +5,59 @@ Format [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) prensiplerini te
 
 ---
 
+## [0.9.2] - 2026-12-30 — Diyagram & Proje Şablonları ve Menü Yeniden Yapılandırması
+
+`v0.9.2` sürümü ile tüm 6 diyagram tipi için hem normal hem simülasyonlu hazır şablonlar, 6 diyagramı tek tıkla kuran çoklu diyagram proje şablonu ve tip bazlı `Templates` menü düzeni eklendi.
+
+### Eklendi (Added)
+- **Diyagram Şablonları (`src/core/templates/presets.ts`):** Tüm şablon içerikleri İngilizce olmak üzere her şablon **Normal** ve **(Simulated)** (hazır `simulationSteps` ve açıklamalı) çifti halinde eklendi:
+  - **Flowchart:** `Microservice Request Flow`, `Approval & Error Handling`
+  - **Sequence:** `API Authentication Flow`
+  - **Class Diagram:** `E-Commerce Domain Model` ve referans görselden **`GUI Window & Shapes`** (`Frame`, `Window`, `Event`, `DrawingContext`, `ConsoleWindow`, `DialogBox`, `DataController`, `<<abstract>> Shape`, `Circle`, `Rectangle`, `Polygon`, `Point`)
+  - **ER Diagram:** referans görselden **`Academic Research Schema`** (`Position`, `Paper`, `Researcher`, `LabAssistant`, `Professor`, `Project`, `School`, `Professor_School`, `Institution`)
+  - **Folder Structure:** `Project Starter Tree`
+  - **State Machine:** `Order Processing FSM`
+- **Proje Şablonu (`E-Commerce Full-Stack Project`):** `File → Project Templates` alt menüsünden tek tıkla tüm 6 diyagram tipini (Flowchart, Sequence, Class, ER, State Machine, Folder Structure) simülasyon adımlarıyla birlikte yeni proje olarak oluşturma desteği (`useProjectStore.createProjectFromTemplate`, `addDiagramFromTemplate`).
+
+### Değiştirildi (Changed)
+- **Tip Bazlı `Templates` Menüsü (`TopBar.tsx`):** Eski genel `Diagram → Preset Templates` menüsü kaldırılarak her diyagram tipinin kendi alt menüsüne (`Diagram → Diagram Type → <Tip> → Templates`) taşındı.
+- **Otomatik Simülasyon Modu:** `(Simulated)` bir şablon veya simülasyon adımı içeren proje şablonu açıldığında oynatma modu otomatik olarak `simulation` moduna geçer.
+- **i18n Güncellemesi (`types.ts`, `tr.ts`, `en.ts`):** `Project Templates` / `Proje Şablonları` ve `Templates` / `Şablonlar` anahtarları eklendi.
+
+---
+
+## [0.9.1] - 2026-12-30 — Çok Dilli Destek (i18n), Konuşma Dili Dışa Aktarımı & 4 Yeni Diyagram Tipi
+
+`v0.9.1` sürümü ile modüler TR/EN yerelleştirme sistemi, İngilizce konuşma dili (Naive Language) dışa aktarımı ve 4 yeni görsel diyagram çalışma alanı (**Class**, **ER**, **Folder Structure**, **State Machine**) eklendi.
+
+### Eklendi (Added)
+- **Modüler Lokalizasyon / i18n Sistemi (`src/i18n/`, commit `f3a1498`):**
+  - Açık kaynak katkıcıları için kayıt tabanlı `LOCALE_REGISTRY`, tarayıcı dil algılama (`localStorage('zd:locale')` → `navigator.language` → `'en'` varsayılanı), **Türkçe (`tr`)** ve **İngilizce (`en`)** tam sözlükleri (`types.ts`, `locales/tr.ts`, `locales/en.ts`).
+  - `TopBar` üzerinde Undo/Redo ve Light/Dark düğmeleri arasına yerleştirilen dil seçici açılır menüsü (`data-testid="language-dropdown-btn"`).
+  - Tüm arayüz bileşenlerindeki ve store varsayılanlarındaki sabit metinler `useI18n()` ile yerelleştirildi (`tests/unit/i18n.test.ts` eklendi).
+- **İngilizce Konuşma Dili (Naive Language) Dışa Aktarımı (`src/core/export/naiveLanguageExporter.ts`, commit `a3dca5e`):**
+  - Harici LLM/API gerektirmeden deterministik AST → doğal İngilizce (EN) anlatım motoru ve genişletilebilir `NAIVE_NARRATOR_REGISTRY`.
+  - **Prose (`.txt`)** düz paragraf ve **Structured (`.md`)** özet + madde işaretli adım adım akış seçenekleri (`Diagram → <Tip> → Export`).
+  - Tüm 6 diyagram tipi (`flowchart`, `sequence`, `class`, `er`, `folder`, `state`) ve varsa simülasyon adımları desteklenir.
+- **Class Diagram Çalışma Alanı (`src/components/classDiagram/`, `src/core/adapters/classDiagram.ts`, commit `8893ba5`, `ebfd282`):**
+  - LiveMermaid tarzı React Flow tuvali: `+ Class` (kalın başlık), `+ Abstract Class` (**kalın + italik** `<<ClassName>>`), `+ Interface` (normal başlık, yalnızca `[+ Method]`).
+  - 6 ilişki oku (`Association`, `Inheritance`, `Composition`, `Aggregation`, `Dependency`, `Relationship ..|>`), çift tıkla satır içi başlık/üye düzenleme, renk seçiciler, 8 port ve `zd:class-handles:<diagramId>` pinpoint kalıcılığı.
+- **ER Diagram Çalışma Alanı (`src/components/erDiagram/`, `src/core/adapters/erDiagram.ts`, commit `f69aa3e`):**
+  - `+ Entity` (LiveMermaid tarzı) ve Draw.io esintili katlanabilir 2 sütunlu `+ Table` (`PK | UniqueID`, satır ekleme/düzenleme, tıklayarak `PK/FK/UK` değiştirme) düğümleri.
+  - Crow's Foot kardinalite işaretçileri (`Zero or one`, `Exactly one`, `Zero or more`, `One or more`), `Identifying (solid)` düz/kesikli çizgi, varsayılan **Many-to-many (`}o--o{`)** bağlantı ve 8 port pinpoint kalıcılığı.
+- **Folder Structure Diyagramı (`src/components/folderDiagram/`, `src/core/adapters/folderDiagram.ts`, commit `4d75165`):**
+  - UtilityCove esintili `Visual Editor` (sürükle-bırak sıralama ve iç içe taşıma, çift tıkla yeniden adlandırma, alt klasör/dosya ekleme, kök klasör ekleme), `Upload Folder` (yerel klasör tarama ve `node_modules`/`.git`/`dist`/`build` filtresi) ve `ASCII Preview` (`/` toggle, kopyala, `.txt` indir).
+  - Sağ üst Kod paneli ve sağ alt Önizleme paneli ile çift yönlü ASCII (`├──`, `└──`, `│`) senkronizasyonu; `.md` çıktısında `text` kod bloğu desteği.
+- **State Machine (FSM) Diyagramı & Etkileşimli Test Runner (`src/components/stateDiagram/`, `src/core/adapters/stateDiagram.ts`, commit `48f057b`, `828c884`):**
+  - PixelOkay esintili görsel FSM çalışma alanı: `State`, `Initial [*]`, `Final [*]`, `Choice <<choice>>`, yeniden boyutlandırılabilir **`Compound State`** ve `event [guard] / action` geçiş etiketleri.
+  - Canlı **Etkileşimli FSM Test Runner** (`Test FSM` / `Durum Makinesini Dene`): aktif durum/üst bileşik durum vurgusu, tıklanabilir olay tetikleyicileri, `Step Back`, `Reset` ve geçiş geçmişi izi.
+
+### Düzeltildi (Fixed)
+- **Class Diagram Pinpoint Bağlantıları (`ebfd282`):** Kenarların her zaman düğümün `top-left` portuna bağlanması sorunu, `sourceHandle`/`targetHandle` değerlerinin `localStorage`'a (`zd:class-handles:<diagramId>`) kaydedilmesi ve yön değişiminde takas edilmesiyle giderildi.
+- **State Diagram Compound Layout Çökmesi (`828c884`):** `@dagrejs/dagre` kütüphanesinin `compound: true` modunda parent düğümüne doğrudan bağlanan kenarlarda `TypeError: Cannot set properties of undefined (setting 'rank')` fırlatması sorunu, iki aşamalı (bottom-up) non-compound Dagre düzeni ve `try/catch` ızgara geri dönüşü ile çözüldü.
+
+---
+
 ## [0.9.0] - 2026-12-30 — Stüdyo Arayüzü, Çoklu Diyagram Projeleri & Kalite Güvencesi (`M5`)
 
 `v0.9.0` sürümü ile birlikte 3 sütunlu hibrit stüdyo yerleşimi, çoklu diyagram proje yönetimi, simülasyon izolasyonu, özelleştirilebilir ızgara (grid), Light/Dark mod sadeleştirmesi ve tam kapsamlı Vitest + Playwright E2E + performans/güvenlik test paketi tamamlandı.

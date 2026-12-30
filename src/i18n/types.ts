@@ -35,6 +35,7 @@ export interface LocaleDictionary {
     };
     readonly file: {
       readonly newProject: string;
+      readonly projectTemplates: string;
       readonly savedProjects: string;
       readonly noSavedProjects: string;
       readonly saveProject: string;

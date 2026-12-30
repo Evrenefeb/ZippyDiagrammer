@@ -33,6 +33,12 @@ import { useI18n } from '@/i18n';
 import { defaultAdapterRegistry } from '@/core/adapters';
 import { parseImportedProjectJson } from '@/core/export/projectExporter';
 import type { DiagramType } from '@/core/schema';
+import {
+  getTemplatesForDiagramType,
+  PROJECT_TEMPLATE_PRESETS,
+  type DiagramTemplatePreset,
+  type ProjectTemplatePreset,
+} from '@/core/templates/presets';
 import { deleteProjectFromStorage } from '@/core/storage/projectStorage';
 import { defaultAnimatorEngine } from '@/engine/animator';
 import { defaultSimulatorEngine } from '@/engine/simulator';
@@ -51,11 +57,9 @@ import {
   type GridConfig,
 } from './menuCommands';
 import {
-  DIAGRAM_TEMPLATE_PRESETS,
   FLOWCHART_DIRECTION_OPTIONS,
   GRID_COLOR_PRESETS,
   GRID_SIZE_PRESETS,
-  type DiagramTemplatePreset,
 } from './menuLabels';
 
 export type ExportFormat = 'json' | 'md' | 'svg' | 'naive-txt' | 'naive-md';
@@ -240,17 +244,20 @@ export function TopBar({
   const activeProject = useProjectStore((s) => s.activeProject);
   const savedProjects = useProjectStore((s) => s.savedProjects);
   const createProject = useProjectStore((s) => s.createProject);
+  const createProjectFromTemplate = useProjectStore(
+    (s) => s.createProjectFromTemplate,
+  );
   const openProject = useProjectStore((s) => s.openProject);
   const saveActiveProject = useProjectStore((s) => s.saveActiveProject);
   const renameProject = useProjectStore((s) => s.renameProject);
   const deleteActiveProject = useProjectStore((s) => s.deleteActiveProject);
   const importProject = useProjectStore((s) => s.importProject);
   const addDiagramToProject = useProjectStore((s) => s.addDiagramToProject);
+  const addDiagramFromTemplate = useProjectStore(
+    (s) => s.addDiagramFromTemplate,
+  );
   const selectDiagram = useProjectStore((s) => s.selectDiagram);
   const renameDiagram = useProjectStore((s) => s.renameDiagram);
-  const switchActiveDiagramType = useProjectStore(
-    (s) => s.switchActiveDiagramType,
-  );
 
   const hasActiveProject = activeProject !== null;
   const isDark = activeThemeId === 'dark-neon';
@@ -519,35 +526,20 @@ export function TopBar({
     }
   }, []);
 
-  const handleApplyTemplate = useCallback(
+  const handleCreateDiagramFromTemplate = useCallback(
     (preset: DiagramTemplatePreset) => {
       setOpenMenu(null);
-      if (diagramType !== preset.diagramType) {
-        switchActiveDiagramType(preset.diagramType);
-      } else {
-        defaultAnimatorEngine.stop();
-        defaultSimulatorEngine.reset();
-        const animIds = store.getState().animation.rules.map((r) => r.id);
-        for (const id of animIds) {
-          removeAnimationRule(id, 'system');
-        }
-        const simIds = store.getState().simulationSteps.map((s) => s.id);
-        for (const id of simIds) {
-          removeSimulationStep(id, 'system');
-        }
-      }
-      setSelectedElementId(null);
-      setMermaidSource(preset.mermaidSource, 'system');
+      addDiagramFromTemplate(preset);
     },
-    [
-      diagramType,
-      removeAnimationRule,
-      removeSimulationStep,
-      setMermaidSource,
-      setSelectedElementId,
-      store,
-      switchActiveDiagramType,
-    ],
+    [addDiagramFromTemplate],
+  );
+
+  const handleCreateProjectFromTemplate = useCallback(
+    (template: ProjectTemplatePreset) => {
+      setOpenMenu(null);
+      createProjectFromTemplate(template);
+    },
+    [createProjectFromTemplate],
   );
 
   const handleResetToDefaultTemplate = useCallback(() => {
@@ -819,6 +811,7 @@ export function TopBar({
     shortcutNew: string,
   ) => {
     const isActiveType = diagramType === targetType;
+    const typeTemplates = getTemplatesForDiagramType(targetType);
     return (
       <>
         <MenuItem
@@ -857,6 +850,20 @@ export function TopBar({
             </>
           )}
         </SubMenuItem>
+        {typeTemplates.length > 0 && (
+          <SubMenuItem
+            label={L.diagram.templates}
+            disabled={!hasActiveProject}
+          >
+            {typeTemplates.map((preset) => (
+              <MenuItem
+                key={preset.id}
+                label={preset.label}
+                onClick={() => handleCreateDiagramFromTemplate(preset)}
+              />
+            ))}
+          </SubMenuItem>
+        )}
       </>
     );
   };
@@ -918,6 +925,16 @@ export function TopBar({
                       createProject();
                     }}
                   />
+
+                  <SubMenuItem label={L.file.projectTemplates}>
+                    {PROJECT_TEMPLATE_PRESETS.map((template) => (
+                      <MenuItem
+                        key={template.id}
+                        label={template.label}
+                        onClick={() => handleCreateProjectFromTemplate(template)}
+                      />
+                    ))}
+                  </SubMenuItem>
 
                   <SubMenuItem
                     label={`${L.file.savedProjects} (${savedProjects.length})`}
@@ -1171,28 +1188,6 @@ export function TopBar({
                         }}
                       />
                     ))}
-                  </SubMenuItem>
-
-                  <MenuSeparator />
-
-                  <SubMenuItem label={L.diagram.templates}>
-                    {DIAGRAM_TEMPLATE_PRESETS.map((preset) => {
-                      const presetLabel =
-                        preset.id === 'api-auth-sequence'
-                          ? L.diagram.templateLabels.apiAuthSequence
-                          : preset.id === 'microservice-flow'
-                            ? L.diagram.templateLabels.microserviceFlow
-                            : preset.id === 'approval-error-flow'
-                              ? L.diagram.templateLabels.approvalErrorFlow
-                              : preset.label;
-                      return (
-                        <MenuItem
-                          key={preset.id}
-                          label={presetLabel}
-                          onClick={() => handleApplyTemplate(preset)}
-                        />
-                      );
-                    })}
                   </SubMenuItem>
 
                   <MenuSeparator />

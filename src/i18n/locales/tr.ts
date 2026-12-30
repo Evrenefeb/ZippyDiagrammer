@@ -24,6 +24,7 @@ export const trLocale: LocaleDictionary = {
     },
     file: {
       newProject: 'Yeni Proje',
+      projectTemplates: 'Proje Şablonları',
       savedProjects: 'Kayıtlı Projeler',
       noSavedProjects: 'Henüz kayıtlı proje yok.',
       saveProject: 'Projeyi Kaydet',
@@ -70,7 +71,7 @@ export const trLocale: LocaleDictionary = {
         BT: 'Aşağıdan Yukarıya (BT)',
         RL: 'Sağdan Sola (RL)',
       },
-      templates: 'Hazır Şablonlar',
+      templates: 'Şablonlar',
       templateLabels: {
         apiAuthSequence: 'Kimlik Doğrulama Akışı (Sıralama)',
         microserviceFlow: 'Mikroservis İstek Akışı (Akış Şeması)',

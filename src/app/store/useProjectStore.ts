@@ -22,6 +22,10 @@ import {
   setActiveProjectIdInStorage,
 } from '@/core/storage/projectStorage';
 import { buildExportableProject } from '@/core/export/projectExporter';
+import type {
+  DiagramTemplatePreset,
+  ProjectTemplatePreset,
+} from '@/core/templates/presets';
 import { defaultAnimatorEngine } from '@/engine/animator';
 import { defaultSimulatorEngine } from '@/engine/simulator';
 import { getDictionary, useLocaleStore } from '@/i18n';
@@ -132,6 +136,7 @@ export interface ProjectStoreState {
   getExportableActiveProject(): ProjectDocument | null;
 
   createProject(title?: string): ProjectDocument;
+  createProjectFromTemplate(template: ProjectTemplatePreset): ProjectDocument;
   openProject(projectId: string): void;
   saveActiveProject(): ProjectDocument | null;
   renameProject(nextTitle: string): void;
@@ -139,6 +144,7 @@ export interface ProjectStoreState {
   importProject(project: ProjectDocument): void;
 
   addDiagramToProject(diagramType: DiagramType, title?: string): DiagramDocument | null;
+  addDiagramFromTemplate(preset: DiagramTemplatePreset): DiagramDocument | null;
   importDiagramIntoProject(payload: AIImportPayload): DiagramDocument | null;
   selectDiagram(diagramId: string): void;
   duplicateDiagram(diagramId: string): DiagramDocument | null;
@@ -289,6 +295,60 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
     return nextProject;
   },
 
+  createProjectFromTemplate: (template) => {
+    const prevSynced = get().syncActiveDiagramIntoProject();
+    if (prevSynced) {
+      saveProjectToStorage(prevSynced);
+    }
+
+    const now = new Date().toISOString();
+    const themeId = getCurrentColorModeThemeId();
+    const diagrams: DiagramDocument[] = template.diagrams.map((spec) =>
+      DiagramDocumentSchema.parse({
+        schemaVersion: DIAGRAM_SCHEMA_VERSION,
+        id: generateEntityId('diag'),
+        title: spec.title,
+        workspaceMode: 'structured',
+        diagramType: spec.diagramType,
+        mermaidSource: spec.mermaidSource,
+        themeId,
+        animation: { autoRun: false, globalSpeed: 1, rules: [] },
+        simulationSteps: spec.simulationSteps,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+
+    const firstDiagram =
+      diagrams[0] ?? createFreshDiagramDocument('flowchart', 'Flowchart 1');
+
+    const nextProject = ProjectDocumentSchema.parse({
+      schemaVersion: PROJECT_SCHEMA_VERSION,
+      id: generateEntityId('proj'),
+      title: template.projectTitle,
+      activeDiagramId: firstDiagram.id,
+      diagrams: diagrams.length > 0 ? diagrams : [firstDiagram],
+      layouts: {},
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    saveProjectToStorage(nextProject);
+    setActiveProjectIdInStorage(nextProject.id);
+    loadDiagramIntoEditor(firstDiagram);
+    if (firstDiagram.simulationSteps.length > 0) {
+      useDiagramStore.getState().setPlaybackMode('simulation');
+    }
+
+    set({
+      isProjectInitialized: true,
+      activeProject: nextProject,
+      savedProjects: listProjectsFromStorage(),
+    });
+
+    return nextProject;
+  },
+
   openProject: (projectId) => {
     const current = get().activeProject;
     if (current && current.id === projectId) {
@@ -427,6 +487,48 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
 
     saveProjectToStorage(updatedProject);
     loadDiagramIntoEditor(newDiagram);
+
+    set({
+      activeProject: updatedProject,
+      savedProjects: listProjectsFromStorage(),
+    });
+
+    return newDiagram;
+  },
+
+  addDiagramFromTemplate: (preset) => {
+    const synced = get().syncActiveDiagramIntoProject();
+    if (!synced) {
+      return null;
+    }
+
+    const now = new Date().toISOString();
+    const newDiagram = DiagramDocumentSchema.parse({
+      schemaVersion: DIAGRAM_SCHEMA_VERSION,
+      id: generateEntityId('diag'),
+      title: preset.label,
+      workspaceMode: 'structured',
+      diagramType: preset.diagramType,
+      mermaidSource: preset.mermaidSource,
+      themeId: getCurrentColorModeThemeId(),
+      animation: { autoRun: false, globalSpeed: 1, rules: [] },
+      simulationSteps: preset.simulationSteps,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const updatedProject = ProjectDocumentSchema.parse({
+      ...synced,
+      activeDiagramId: newDiagram.id,
+      diagrams: [...synced.diagrams, newDiagram],
+      updatedAt: now,
+    });
+
+    saveProjectToStorage(updatedProject);
+    loadDiagramIntoEditor(newDiagram);
+    if (preset.simulated && newDiagram.simulationSteps.length > 0) {
+      useDiagramStore.getState().setPlaybackMode('simulation');
+    }
 
     set({
       activeProject: updatedProject,

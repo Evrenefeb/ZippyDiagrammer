@@ -24,6 +24,7 @@ export const enLocale: LocaleDictionary = {
     },
     file: {
       newProject: 'New Project',
+      projectTemplates: 'Project Templates',
       savedProjects: 'Saved Projects',
       noSavedProjects: 'No saved projects yet.',
       saveProject: 'Save Project',
@@ -70,7 +71,7 @@ export const enLocale: LocaleDictionary = {
         BT: 'Bottom to Top (BT)',
         RL: 'Right to Left (RL)',
       },
-      templates: 'Preset Templates',
+      templates: 'Templates',
       templateLabels: {
         apiAuthSequence: 'API Authentication Flow (Sequence)',
         microserviceFlow: 'Microservice Request Flow (Flowchart)',
