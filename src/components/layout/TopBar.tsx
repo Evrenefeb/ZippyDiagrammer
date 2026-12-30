@@ -13,6 +13,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  CircleDot,
   Database,
   FolderTree,
   Globe,
@@ -1148,6 +1149,9 @@ export function TopBar({
                     <SubMenuItem label={L.diagram.folderDiagram}>
                       {renderDiagramTypeActions('folder', 'Alt+Shift+D')}
                     </SubMenuItem>
+                    <SubMenuItem label={L.diagram.stateDiagram}>
+                      {renderDiagramTypeActions('state', 'Alt+Shift+M')}
+                    </SubMenuItem>
                   </SubMenuItem>
 
                   <SubMenuItem
@@ -1622,7 +1626,9 @@ export function TopBar({
                       ? 'border-amber-500/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
                       : diagramType === 'folder'
                         ? 'border-orange-500/35 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25'
-                        : 'border-indigo-500/35 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25'
+                        : diagramType === 'state'
+                          ? 'border-violet-500/35 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25'
+                          : 'border-indigo-500/35 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25'
               }`}
             >
               {diagramType === 'flowchart' ? (
@@ -1633,6 +1639,8 @@ export function TopBar({
                 <Database className="h-3 w-3" />
               ) : diagramType === 'folder' ? (
                 <FolderTree className="h-3 w-3" />
+              ) : diagramType === 'state' ? (
+                <CircleDot className="h-3 w-3" />
               ) : (
                 <ArrowRightLeft className="h-3 w-3" />
               )}
@@ -1645,7 +1653,9 @@ export function TopBar({
                       ? L.diagram.erDiagram
                       : diagramType === 'folder'
                         ? L.diagram.folderDiagram
-                        : L.diagram.sequence}
+                        : diagramType === 'state'
+                          ? L.diagram.stateDiagram
+                          : L.diagram.sequence}
               </span>
               <ChevronDown className="h-3 w-3 opacity-75" />
             </button>
@@ -1692,6 +1702,10 @@ export function TopBar({
                 <MenuItem
                   label={L.diagram.addNewFolder}
                   onClick={() => handleAddDiagram('folder')}
+                />
+                <MenuItem
+                  label={L.diagram.addNewState}
+                  onClick={() => handleAddDiagram('state')}
                 />
               </div>
             )}

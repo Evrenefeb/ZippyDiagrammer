@@ -8,6 +8,7 @@ import { ClassWorkspace } from '@/components/classDiagram';
 import { ErWorkspace } from '@/components/erDiagram';
 import { FlowchartWorkspace } from '@/components/flowchart';
 import { FolderWorkspace } from '@/components/folderDiagram';
+import { StateWorkspace } from '@/components/stateDiagram';
 import {
   AppShell,
   type ExportFormat,
@@ -238,6 +239,8 @@ export function App() {
             <ErWorkspace style={canvasStyle} />
           ) : diagramType === 'folder' ? (
             <FolderWorkspace style={canvasStyle} />
+          ) : diagramType === 'state' ? (
+            <StateWorkspace style={canvasStyle} />
           ) : (
             <FlowchartWorkspace style={canvasStyle} />
           )

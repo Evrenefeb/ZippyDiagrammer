@@ -1,4 +1,8 @@
 import {
+  parseStateModel,
+  type StateNodeItem,
+} from '@/components/stateDiagram/stateModel';
+import {
   parseFolderAscii,
   type FolderTreeNode,
 } from '@/components/folderDiagram/folderModel';
@@ -847,9 +851,111 @@ function narrateFolderDiagram(
   };
 }
 
+function narrateStateDiagram(
+  document: DiagramDocument,
+  cleanMermaid: string,
+): NaiveNarrativeModel {
+  const title = cleanText(document.title) || 'Untitled State Machine';
+  const model = parseStateModel(cleanMermaid);
+
+  const regularStates = model.states.filter(
+    (s) => s.kind !== 'initial' && s.kind !== 'final',
+  );
+  const stateById = new Map<string, StateNodeItem>();
+  for (const s of model.states) {
+    stateById.set(s.id, s);
+  }
+
+  if (model.states.length === 0) {
+    return {
+      title,
+      overviewParagraph: `This state machine, titled ${quote(title)}, currently has no states or transitions defined.`,
+      detailParagraphs: [],
+      stepBullets: [],
+      groupBullets: [],
+      walkthroughBullets: [],
+    };
+  }
+
+  const stateNames = regularStates.map((s) =>
+    s.kind === 'compound'
+      ? `${quote(s.label)} (compound workflow)`
+      : s.kind === 'choice'
+        ? `${quote(s.label)} (choice)`
+        : quote(s.label),
+  );
+
+  const overviewParagraph = `This state machine, titled ${quote(title)}, models ${regularStates.length} ${regularStates.length === 1 ? 'state' : 'states'}${stateNames.length > 0 ? ` (${joinNaturalList(stateNames)})` : ''} with ${model.transitions.length} ${model.transitions.length === 1 ? 'transition' : 'transitions'}.`;
+
+  const stepBullets: string[] = [];
+  const transitionSentences: string[] = [];
+
+  for (const t of model.transitions) {
+    const fromState = stateById.get(t.from);
+    const toState = stateById.get(t.to);
+    const fromName =
+      fromState?.kind === 'initial'
+        ? 'the initial entry point'
+        : quote(fromState?.label ?? t.from);
+    const toName =
+      toState?.kind === 'final'
+        ? 'the final state'
+        : quote(toState?.label ?? t.to);
+
+    const clauses: string[] = [];
+    if (t.event) {
+      clauses.push(`on event ${quote(t.event)}`);
+    }
+    if (t.guard) {
+      clauses.push(`when ${quote(t.guard)}`);
+    }
+    if (t.action) {
+      clauses.push(`executing ${quote(t.action)}`);
+    }
+
+    const detail = clauses.length > 0 ? ` ${clauses.join(', ')}` : '';
+    const sentence = `From ${fromName}, the machine transitions to ${toName}${detail}.`;
+    stepBullets.push(sentence);
+    transitionSentences.push(sentence);
+  }
+
+  const groupBullets: string[] = [];
+  const groupSentences: string[] = [];
+  for (const comp of model.states.filter((s) => s.kind === 'compound')) {
+    const children = model.states.filter(
+      (s) =>
+        s.parentCompoundId === comp.id &&
+        s.kind !== 'initial' &&
+        s.kind !== 'final',
+    );
+    if (children.length > 0) {
+      const sentence = `Compound state ${quote(comp.label)} contains ${joinNaturalList(children.map((c) => quote(c.label)))}.`;
+      groupBullets.push(sentence);
+      groupSentences.push(sentence);
+    }
+  }
+
+  const detailParagraphs: string[] = [];
+  if (transitionSentences.length > 0) {
+    detailParagraphs.push(transitionSentences.join(' '));
+  }
+  if (groupSentences.length > 0) {
+    detailParagraphs.push(groupSentences.join(' '));
+  }
+
+  return {
+    title,
+    overviewParagraph,
+    detailParagraphs,
+    stepBullets,
+    groupBullets,
+    walkthroughBullets: [],
+  };
+}
+
 /**
  * Extensible registry mapping each `DiagramType` to its natural-language narrator.
- * New diagram types (Class, ER, Folder Structure) can register their narrators here.
+ * New diagram types (Class, ER, Folder Structure, State) register their narrators here.
  */
 const NAIVE_NARRATOR_REGISTRY: Partial<Record<DiagramType, DiagramNarrator>> = {
   flowchart: narrateFlowchart,
@@ -857,6 +963,7 @@ const NAIVE_NARRATOR_REGISTRY: Partial<Record<DiagramType, DiagramNarrator>> = {
   class: narrateClassDiagram,
   er: narrateErDiagram,
   folder: narrateFolderDiagram,
+  state: narrateStateDiagram,
 };
 
 export function registerNaiveDiagramNarrator(

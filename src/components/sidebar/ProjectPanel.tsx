@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   ArrowRightLeft,
   Boxes,
+  CircleDot,
   Copy,
   Database,
   FolderKanban,
@@ -195,6 +196,14 @@ export function ProjectPanel() {
                 <FolderTree className="h-3.5 w-3.5 text-orange-400" />
                 <span>{t.topBar.diagram.folderDiagram}</span>
               </button>
+              <button
+                type="button"
+                onClick={() => handleAddDiagram('state')}
+                className="flex items-center justify-center gap-1.5 rounded-md bg-slate-800/90 px-2.5 py-2 text-xs font-medium text-violet-200 transition hover:bg-violet-500/20"
+              >
+                <CircleDot className="h-3.5 w-3.5 text-violet-400" />
+                <span>{t.topBar.diagram.stateDiagram}</span>
+              </button>
             </div>
           )}
         </div>
@@ -268,6 +277,8 @@ export function ProjectPanel() {
                         <Database className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                       ) : diagram.diagramType === 'folder' ? (
                         <FolderTree className="h-3.5 w-3.5 shrink-0 text-orange-400" />
+                      ) : diagram.diagramType === 'state' ? (
+                        <CircleDot className="h-3.5 w-3.5 shrink-0 text-violet-400" />
                       ) : (
                         <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
                       )}
@@ -290,7 +301,9 @@ export function ProjectPanel() {
                               ? t.topBar.diagram.erDiagram
                               : diagram.diagramType === 'folder'
                                 ? t.topBar.diagram.folderDiagram
-                                : t.topBar.diagram.sequence}
+                                : diagram.diagramType === 'state'
+                                  ? t.topBar.diagram.stateDiagram
+                                  : t.topBar.diagram.sequence}
                       </span>
                       {simCount > 0 && (
                         <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">

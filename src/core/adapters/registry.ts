@@ -5,6 +5,7 @@ import { erDiagramAdapter } from './erDiagram';
 import { flowchartAdapter } from './flowchart';
 import { folderDiagramAdapter } from './folderDiagram';
 import { sequenceAdapter } from './sequence';
+import { stateDiagramAdapter } from './stateDiagram';
 
 /**
  * Pluggable registry managing `DiagramAdapter` implementations (`M1.3`).
@@ -47,6 +48,7 @@ export function createDefaultAdapterRegistry(): DiagramAdapterRegistry {
     classDiagramAdapter,
     erDiagramAdapter,
     folderDiagramAdapter,
+    stateDiagramAdapter,
   ]);
 }
 

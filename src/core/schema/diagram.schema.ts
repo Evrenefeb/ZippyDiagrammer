@@ -15,6 +15,7 @@ export const DiagramTypeSchema = z.enum([
   'class',
   'er',
   'folder',
+  'state',
 ]);
 
 export type DiagramType = z.infer<typeof DiagramTypeSchema>;

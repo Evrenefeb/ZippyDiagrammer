@@ -79,6 +79,7 @@ const DEFAULT_TEMPLATES: Readonly<Record<DiagramType, string>> = {
   class: 'classDiagram\n  class Animal {\n    +String name\n    +move()\n  }\n  class Dog {\n    +bark()\n  }\n  Dog --|> Animal',
   er: 'erDiagram\n  CUSTOMER {\n    int CustomerID PK\n    string name\n  }\n  PRODUCT {\n    int ProductID PK\n    string name\n  }\n  CUSTOMER }o--o{ PRODUCT : orders',
   folder: 'my-project/\n├── src/\n│   ├── components/\n│   └── index.ts\n└── README.md\n',
+  state: 'stateDiagram-v2\n  [*] --> Idle\n  Idle --> Active : start\n  Active --> [*] : stop\n',
 };
 
 const DEFAULT_ANIMATION_CONFIG: AnimationConfig = {

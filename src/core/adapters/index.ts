@@ -15,6 +15,8 @@ export { ErDiagramAdapter, erDiagramAdapter } from './erDiagram';
 
 export { FolderDiagramAdapter, folderDiagramAdapter } from './folderDiagram';
 
+export { StateDiagramAdapter, stateDiagramAdapter } from './stateDiagram';
+
 export {
   DefaultDiagramAdapterRegistry,
   createDefaultAdapterRegistry,
