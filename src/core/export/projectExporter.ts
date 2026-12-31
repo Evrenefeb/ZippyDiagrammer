@@ -74,17 +74,17 @@ export function exportProjectToMarkdown(project: ProjectDocument): string {
   const cleanTitle = exportable.title.replace(/[\r\n]+/g, ' ').trim() || 'Untitled Project';
 
   const sections: string[] = [
-    `# Proje: ${cleanTitle}`,
+    `# Project: ${cleanTitle}`,
     '',
-    `Bu proje toplam **${exportable.diagrams.length}** diyagram içerir:`,
+    `This project contains a total of **${exportable.diagrams.length}** ${exportable.diagrams.length === 1 ? 'diagram' : 'diagrams'}:`,
     '',
     ...exportable.diagrams.map((diagram, idx) => {
       const simCount = diagram.simulationSteps.length;
       const animCount = diagram.animation.rules.length;
       const metaSummary = [
         diagram.diagramType,
-        simCount > 0 ? `${simCount} simülasyon adımı` : null,
-        animCount > 0 ? `${animCount} animasyon` : null,
+        simCount > 0 ? `${simCount} simulation ${simCount === 1 ? 'step' : 'steps'}` : null,
+        animCount > 0 ? `${animCount} ${animCount === 1 ? 'animation' : 'animations'}` : null,
       ]
         .filter(Boolean)
         .join(' · ');

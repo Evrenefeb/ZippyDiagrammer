@@ -3,11 +3,11 @@ import type { DiagramElement, DiagramElementKind } from '@/core/contracts';
 import type { AnimationRule, DiagramDocument, SimulationStep } from '@/core/schema';
 
 const KIND_LABELS: Record<DiagramElementKind, string> = {
-  node: 'Düğüm',
-  edge: 'Bağlantı',
-  participant: 'Katılımcı',
-  message: 'Mesaj',
-  subgraph: 'Alt Grafik',
+  node: 'Node',
+  edge: 'Edge',
+  participant: 'Participant',
+  message: 'Message',
+  subgraph: 'Subgraph',
 };
 
 function buildElementMap(document: DiagramDocument): Map<string, DiagramElement> {
@@ -80,7 +80,7 @@ export function formatSimulationStepsMarkdown(
     const targetDesc = describeTargetId(step.targetId, elements);
     const caption = step.caption ? sanitizeInlineText(step.caption) : '';
     const captionSuffix = caption ? ` — *"${caption}"*` : '';
-    return `${index + 1}. **[${targetDesc}]** (\`${step.targetId}\`) — Efekt: \`${step.effect}\`, Süre: \`${step.durationMs}ms\`${captionSuffix}`;
+    return `${index + 1}. **[${targetDesc}]** (\`${step.targetId}\`) — Effect: \`${step.effect}\`, Duration: \`${step.durationMs}ms\`${captionSuffix}`;
   });
 }
 
@@ -94,10 +94,10 @@ export function formatAnimationRulesMarkdown(
 
   return rules.map((rule) => {
     const targetDesc = describeTargetId(rule.targetId, elements);
-    const statusTag = rule.enabled ? '' : ' *(pasif)*';
+    const statusTag = rule.enabled ? '' : ' *(disabled)*';
     const iterLabel =
-      rule.iterationCount === 'infinite' ? 'sürekli' : `${rule.iterationCount}x`;
-    return `- **[${targetDesc}]** (\`${rule.targetId}\`) — Efekt: \`${rule.effect}\`, Süre: \`${rule.durationMs}ms\`, Tekrar: \`${iterLabel}\`${statusTag}`;
+      rule.iterationCount === 'infinite' ? 'infinite' : `${rule.iterationCount}x`;
+    return `- **[${targetDesc}]** (\`${rule.targetId}\`) — Effect: \`${rule.effect}\`, Duration: \`${rule.durationMs}ms\`, Repeat: \`${iterLabel}\`${statusTag}`;
   });
 }
 
@@ -122,7 +122,7 @@ export function buildExecutionNarrativeMarkdown(
   if (hasSimulation) {
     const stepLines = formatSimulationStepsMarkdown(document.simulationSteps, elements);
     blocks.push(
-      `${headingLevel} Simülasyon Akışı (Adım Adım)`,
+      `${headingLevel} Simulation Flow (Step by Step)`,
       '',
       ...stepLines,
     );
@@ -132,12 +132,12 @@ export function buildExecutionNarrativeMarkdown(
     if (blocks.length > 0) {
       blocks.push('');
     }
-    const autoRunLabel = document.animation.autoRun ? 'Açık' : 'Kapalı';
+    const autoRunLabel = document.animation.autoRun ? 'On' : 'Off';
     const ruleLines = formatAnimationRulesMarkdown(document.animation.rules, elements);
     blocks.push(
-      `${headingLevel} Animasyon Kuralları`,
+      `${headingLevel} Animation Rules`,
       '',
-      `- Genel Ayarlar: Auto-Run \`${autoRunLabel}\`, Hız \`${document.animation.globalSpeed}x\``,
+      `- General Settings: Auto-Run \`${autoRunLabel}\`, Speed \`${document.animation.globalSpeed}x\``,
       ...ruleLines,
     );
   }

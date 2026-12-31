@@ -56,7 +56,7 @@ test.describe('Zippy Diagrammer — Export & Obsidian Safety E2E', () => {
     expect(mdDownload.suggestedFilename()).toMatch(/\.md$/i);
     const mdText = await readDownloadText(mdDownload);
     expect(mdText).toContain('```mermaid');
-    expect(mdText).toContain('Simülasyon Akışı');
+    expect(mdText).toContain('Simulation Flow');
     expect(mdText).toContain('Dışa aktarma doğrulama adımı');
 
     // 3. Export SVG — verify Obsidian safety (zero <script>, zero inline on* events)
@@ -101,7 +101,7 @@ test.describe('Zippy Diagrammer — Export & Obsidian Safety E2E', () => {
     ]);
     expect(projMdDownload.suggestedFilename()).toMatch(/\.md$/i);
     const projMdText = await readDownloadText(projMdDownload);
-    expect(projMdText).toContain('# Proje:');
+    expect(projMdText).toContain('# Project:');
     expect(projMdText).toContain('Dışa aktarma doğrulama adımı');
   });
 });

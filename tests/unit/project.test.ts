@@ -179,8 +179,8 @@ describe('projectExporter (JSON roundtrip & Markdown summary)', () => {
     const project = loadValidProjectFixture();
     const markdown = exportProjectToMarkdown(project);
 
-    expect(markdown).toContain('# Proje: E-Commerce Architecture');
-    expect(markdown).toContain('toplam **2** diyagram');
+    expect(markdown).toContain('# Project: E-Commerce Architecture');
+    expect(markdown).toContain('total of **2** diagrams');
     expect(markdown).toContain('## 1. Checkout Flowchart (`flowchart`)');
     expect(markdown).toContain('## 2. Auth Sequence (`sequence`)');
     expect(markdown).toContain('```mermaid');

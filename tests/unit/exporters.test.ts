@@ -103,7 +103,7 @@ describe('jsonExporter & AIImportPayloadSchema', () => {
     expect(parsed.theme).toBeUndefined();
 
     expect(bundle.llmPromptTemplate).toContain('flowchart:node:<NodeId>');
-    expect(bundle.llmPromptTemplate).toContain('Simülasyon Akışı');
+    expect(bundle.llmPromptTemplate).toContain('Simulation Flow');
     expect(bundle.llmPromptTemplate).toContain('Kullanıcı siparişi başlatır');
     expect(bundle.llmPromptTemplate).toContain('```json');
   });
@@ -128,17 +128,17 @@ describe('jsonExporter & AIImportPayloadSchema', () => {
 });
 
 describe('mdExporter & narrativeBuilder', () => {
-  it('builds resolved Turkish execution narratives for simulation steps and animation rules', () => {
+  it('builds resolved English execution narratives for simulation steps and animation rules', () => {
     const doc = loadValidDiagramFixture();
     const narrative = buildExecutionNarrativeMarkdown(doc, '##');
 
-    expect(narrative).toContain('## Simülasyon Akışı (Adım Adım)');
-    expect(narrative).toContain('Düğüm: Start');
-    expect(narrative).toContain('Bağlantı: Start → Validate');
+    expect(narrative).toContain('## Simulation Flow (Step by Step)');
+    expect(narrative).toContain('Node: Start');
+    expect(narrative).toContain('Edge: Start → Validate');
     expect(narrative).toContain('Kullanıcı siparişi başlatır');
-    expect(narrative).toContain('## Animasyon Kuralları');
-    expect(narrative).toContain('Auto-Run `Açık`');
-    expect(narrative).toContain('Efekt: `flow`');
+    expect(narrative).toContain('## Animation Rules');
+    expect(narrative).toContain('Auto-Run `On`');
+    expect(narrative).toContain('Effect: `flow`');
   });
 
   it('falls back to raw targetId when element map does not contain the target', () => {
@@ -155,7 +155,7 @@ describe('mdExporter & narrativeBuilder', () => {
     expect(md).toContain('# Order Checkout Flow');
     expect(md).toContain('```mermaid');
     expect(md).toContain('@zd-meta');
-    expect(md).toContain('## Simülasyon Akışı (Adım Adım)');
+    expect(md).toContain('## Simulation Flow (Step by Step)');
 
     const minimalMd = exportDiagramToMarkdown(doc, {
       includeTitleHeading: false,
@@ -164,7 +164,7 @@ describe('mdExporter & narrativeBuilder', () => {
     });
     expect(minimalMd).not.toContain('# Order Checkout Flow');
     expect(minimalMd).not.toContain('@zd-meta');
-    expect(minimalMd).not.toContain('Simülasyon Akışı');
+    expect(minimalMd).not.toContain('Simulation Flow');
   });
 
   it('extracts raw Mermaid code from fenced Markdown blocks and raw fixtures', () => {
