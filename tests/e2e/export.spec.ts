@@ -11,27 +11,28 @@ test.describe('Zippy Diagrammer — Export & Obsidian Safety E2E', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.clear();
+      window.localStorage.setItem('zd:locale', 'en');
     });
     await page.goto('/');
     await expect(page.getByTestId('project-panel')).toBeVisible();
 
     // Add one simulation step with a caption so exports include simulation narrative & CSS
-    await page.getByRole('tab', { name: 'Simülasyon' }).click();
+    await page.getByRole('tab', { name: 'Simulation' }).click();
     await page.getByTestId('add-simulation-step-btn').click();
-    const captionInput = page.getByLabel('Adım 1 açıklaması');
-    await captionInput.fill('Dışa aktarma doğrulama adımı');
+    const captionInput = page.getByLabel('Step 1 caption');
+    await captionInput.fill('Export verification step');
     await captionInput.blur();
   });
 
   test('exports valid diagram JSON, Markdown with simulation walkthrough, and Obsidian-safe SVG', async ({
     page,
   }) => {
-    // Helper to open Diyagram > Diyagram Tipi > Flowchart > Dışa Aktar
+    // Helper to open Diagram > Diagram Type > Flowchart > Export
     const openFlowchartExportMenu = async () => {
-      await page.getByRole('menuitem', { name: 'Diyagram', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Diyagram Tipi' }).hover();
+      await page.getByRole('menuitem', { name: 'Diagram', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Diagram Type' }).hover();
       await page.getByRole('menuitem', { name: 'Flowchart' }).hover();
-      await page.getByRole('menuitem', { name: 'Dışa Aktar' }).hover();
+      await page.getByRole('menuitem', { name: 'Export' }).hover();
     };
 
     // 1. Export JSON
@@ -57,7 +58,7 @@ test.describe('Zippy Diagrammer — Export & Obsidian Safety E2E', () => {
     const mdText = await readDownloadText(mdDownload);
     expect(mdText).toContain('```mermaid');
     expect(mdText).toContain('Simulation Flow');
-    expect(mdText).toContain('Dışa aktarma doğrulama adımı');
+    expect(mdText).toContain('Export verification step');
 
     // 3. Export SVG — verify Obsidian safety (zero <script>, zero inline on* events)
     await openFlowchartExportMenu();
@@ -73,16 +74,16 @@ test.describe('Zippy Diagrammer — Export & Obsidian Safety E2E', () => {
     expect(svgText).not.toMatch(/javascript:/i);
   });
 
-  test('exports multi-diagram Project Package (.json) and Project Summary (.md) from Dosya menu', async ({
+  test('exports multi-diagram Project Package (.json) and Project Summary (.md) from File menu', async ({
     page,
   }) => {
     // Export Project JSON
-    await page.getByRole('menuitem', { name: 'Dosya', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Proje Dışa Aktar' }).hover();
+    await page.getByRole('menuitem', { name: 'File', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Export Project' }).hover();
 
     const [projJsonDownload] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('menuitem', { name: /Proje Paketi.*\.json/i }).click(),
+      page.getByRole('menuitem', { name: /Project Package.*\.json/i }).click(),
     ]);
     expect(projJsonDownload.suggestedFilename()).toMatch(/\.json$/i);
     const projJson = JSON.parse(
@@ -92,16 +93,16 @@ test.describe('Zippy Diagrammer — Export & Obsidian Safety E2E', () => {
     expect(Array.isArray(projJson.diagrams)).toBe(true);
 
     // Export Project Markdown
-    await page.getByRole('menuitem', { name: 'Dosya', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Proje Dışa Aktar' }).hover();
+    await page.getByRole('menuitem', { name: 'File', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Export Project' }).hover();
 
     const [projMdDownload] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('menuitem', { name: /Proje Özeti.*\.md/i }).click(),
+      page.getByRole('menuitem', { name: /Project Summary.*\.md/i }).click(),
     ]);
     expect(projMdDownload.suggestedFilename()).toMatch(/\.md$/i);
     const projMdText = await readDownloadText(projMdDownload);
     expect(projMdText).toContain('# Project:');
-    expect(projMdText).toContain('Dışa aktarma doğrulama adımı');
+    expect(projMdText).toContain('Export verification step');
   });
 });

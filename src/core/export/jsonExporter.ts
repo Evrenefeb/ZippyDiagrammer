@@ -54,7 +54,7 @@ export function buildExportableDiagramDocument(
 }
 
 /**
- * Generates a structured LLM prompt template ("Prompt Şablonu Kopyala") teaching any
+ * Generates a structured LLM prompt template ("Copy Prompt Template") teaching any
  * external AI assistant how to produce or modify a Zod-valid Zippy Diagrammer `.json` payload
  * with deterministic `data-zd-id` animation and step-by-step simulation bindings (`R-01`, `R-04`).
  */
@@ -142,7 +142,7 @@ export const exportDiagramToJson: DiagramExportService['exportJson'] = (
 };
 
 /**
- * Copies the generated LLM prompt template directly to the system clipboard ("Prompt Şablonu Kopyala")
+ * Copies the generated LLM prompt template directly to the system clipboard ("Copy Prompt Template")
  * and returns the copied prompt text.
  */
 export async function copyLlmPromptTemplate(

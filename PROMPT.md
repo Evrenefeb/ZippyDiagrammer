@@ -1,82 +1,84 @@
 # Zippy Diagrammer — Master Build & Architecture Prompt
 
-Sen kıdemli bir Frontend ve Sistem Mimarı olarak **Zippy Diagrammer** adlı açık kaynak (MIT lisanslı) projeyi tasarlayıp geliştireceksin. Aşağıdaki tüm ürün, UX, teknik mimari, milestone, risk ve test gereksinimlerine eksiksiz uyarak çalış.
+> **Language:** **English (`PROMPT.md`)** | [Türkçe (`PROMPT_TR.md`)](./PROMPT_TR.md)
+
+As a senior Frontend and Systems Architect, design and build the open-source (MIT-licensed) **Zippy Diagrammer** project. Follow all product, UX, technical architecture, milestone, risk, and testing requirements below.
 
 ---
 
-## 1. Proje Vizyonu & Temel Özellikler
-- **Proje Adı:** Zippy Diagrammer
-- **Lisans:** MIT
-- **Referanslar:**
-  - `mermaid-animator` (MIT) — otomatik SVG DOM animasyon yaklaşımı temel alınacak.
-  - `Live Mermaid` — kod yazmadan UI üzerinden kolay diyagram/animasyon üretimi ve canlı kod sidebar'ı.
-  - `Miro` / `ArkDraw` — tuval üzeri tıklanabilir, bağlamsal hızlı düzenleme deneyimi.
-- **Amaç:** Hem yapılandırılmış (structured / Mermaid kodu bazlı) hem de görsel (UI/tuval üzerinden no-code) diyagram oluşturulabilen; çift modlu (**Otomatik Animasyon** ve **Adım Adım Simülasyon**) canlandırma motoruna, özelleştirilebilir tema sistemine ve AI uyumlu (`.json` / `.md`) çıktı formatlarına sahip tarayıcı tabanlı, Local-First bir diyagram uygulaması.
+## 1. Project Vision & Core Features
+- **Project Name:** Zippy Diagrammer
+- **License:** MIT
+- **References:**
+  - `mermaid-animator` (MIT) — baseline automatic SVG DOM animation approach.
+  - `Live Mermaid` — no-code UI diagram/animation creation with live code sidebar.
+  - `Miro` / `ArkDraw` — clickable, contextual quick-editing canvas experience.
+- **Goal:** A browser-based, Local-First diagramming application supporting both structured (Mermaid code-based) and visual (UI/canvas no-code) diagramming, a dual-mode (**Auto-Run Animation** and **Step-by-Step Simulation**) engine, customizable theming, and AI-ready (`.json` / `.md`) export formats.
 
 ---
 
-## 2. Kesinleşmiş Ürün & UX Kararları
+## 2. Confirmed Product & UX Decisions
 
-### A. Diyagram Kapsamı & Modülerlik
-- **MVP:** `Flowchart` ve `Sequence` diyagramları.
-- **Eklenti Mimarisi:** Her diyagram türü ortak bir `DiagramAdapter` arayüzü üzerinden tanımlanmalı; ileride `Class`, `State`, `ER` gibi türler çekirdeği bozmadan eklenebilmeli.
+### A. Diagram Scope & Modularity
+- **MVP:** `Flowchart` and `Sequence` diagrams.
+- **Plugin Architecture:** Each diagram type must implement a shared `DiagramAdapter` interface so future types (`Class`, `State`, `ER`, etc.) can be added without modifying core logic.
 
-### B. Hibrit Arayüz (Code + Canvas)
-Üç bölgeli masaüstü odaklı çalışma alanı:
-1. **TopBar (`48px`):** Dosya seçici/yönetimi, diyagram tipi seçici (`Flowchart` / `Sequence`), `Undo/Redo` (`Ctrl+Z` / `Ctrl+Y`) ve `Export` menüsü.
-2. **Sol Sidebar (Resizable `320px–420px`, 3 Sekme):**
-   - **Kod (`CodeEditorPanel.tsx`):** `CodeMirror 6` tabanlı canlı Mermaid editörü (~250ms debounce ile tuvale yansır). `%%` metadata yorumlarını gizleme/gösterme anahtarı bulunur.
-   - **Simülasyon (`SimulationPanel.tsx`):** Sürükle-bırak ile sıralanabilen adım kartları (`data-zd-id` hedefi, efekt türü ve opsiyonel `caption`).
-   - **Tema (`ThemeEditorPanel.tsx`):** UI-first tema editörü (renk seçiciler, `borderRadius` ve `borderWidth` slider'ları, çizgi stili seçici).
-3. **Ana Tuval (`CanvasWorkspace.tsx`):**
-   - Pan/Zoom katmanı ve `Fit to View / Reset Zoom` kontrolleri.
-   - Seçili düğüm/ok üzerinde açılan **ContextualToolbar** (Miro/ArkDraw tarzı): `+ Bağlı Düğüm Ekle`, `Etiket Düzenle`, `Animasyon Seç`, `Simülasyona Ekle`, `Sil`.
+### B. Hybrid Interface (Code + Canvas)
+Three-pane desktop-focused workspace:
+1. **TopBar (`48px`):** File selector/management, diagram type switcher (`Flowchart` / `Sequence`), `Undo/Redo` (`Ctrl+Z` / `Ctrl+Y`), and `Export` menu.
+2. **Left Sidebar (Resizable `320px–420px`, 3 Tabs):**
+   - **Code (`CodeEditorPanel.tsx`):** `CodeMirror 6` live Mermaid editor (~250ms debounce to canvas) with a show/hide toggle for `%%` metadata comments.
+   - **Simulation (`SimulationPanel.tsx`):** Drag-and-drop reorderable step cards (`data-zd-id` target, effect type, and optional `caption`).
+   - **Theme (`ThemeEditorPanel.tsx`):** UI-first theme editor (color pickers, `borderRadius` and `borderWidth` sliders, line style selector).
+3. **Main Canvas (`CanvasWorkspace.tsx`):**
+   - Pan/Zoom layer with `Fit to View / Reset Zoom` controls.
+   - Floating **ContextualToolbar** on selected nodes/edges (Miro/ArkDraw style): `+ Add Connected Node`, `Edit Label`, `Select Animation`, `Add to Simulation`, `Delete`.
 
-### C. Çift Modlu Canlandırma (`PlaybackDock.tsx`)
-Timeline şimdilik **yapılmayacaktır** (ileri faz için akılda tutulabilir). Bunun yerine tuvalin altında yüzen `[ Animasyon | Simülasyon ]` modlu kontrol çubuğu yer alır:
-- **Animasyon Modu:** `mermaid-animator` mantığıyla tüm tanımlı efektlerin (`flow`, `pulse`, `glow` vb.) otomatik/sürekli çalışmasını sağlayan **`Run`** butonu ve **`Auto-Run`** toggle'ı.
-- **Simülasyon Modu:** Sıralı adım listesi mantığıyla çalışır (`Geri`, `Oynat/Duraklat`, `İleri` butonları ve adım sayacı). Her adımda **opsiyonel `caption` (açıklama)** desteklenir; metin varsa oynatıcı üzerinde gösterilir, boşsa yer kaplamaz.
+### C. Dual-Mode Playback (`PlaybackDock.tsx`)
+No timeline editor is built initially. Instead, a floating `[ Animation | Simulation ]` dock sits at the bottom of the canvas:
+- **Animation Mode:** `Run` button and `Auto-Run` toggle powering continuous/automatic effects (`flow`, `pulse`, `glow`, etc.).
+- **Simulation Mode:** Ordered step playback (`Previous`, `Play/Pause`, `Next`, and step counter) with optional **`caption`** text rendered only when non-empty.
 
-### D. Tema / Preset Sistemi (VS Code Tarzı)
-- **3 Hazır Preset:** *Clean Modern*, *Dark Neon*, *Minimal Sketch*.
-- **UI-First Düzenleme:** Renk, `borderRadius`, `borderWidth`, çizgi stili vb. ayarlar öncelikle UI kontrolleri üzerinden yapılır ve arka planda otomatik olarak CSS değişkenlerine (`--zd-*`) bağlanır.
-- **Global Kütüphane & Paylaşım:** Kullanıcı kendi temalarını oluşturup **`.theme.json`** olarak içe/dışa aktarabilir.
-- **Advanced Custom CSS:** Yalnızca ileri düzey özelleştirmeler için açılabilir bir CSS alanı sunulur (yalnızca tuval konteynerine scoped uygulanır).
+### D. Theme / Preset System (VS Code Style)
+- **3 Built-In Presets:** *Clean Modern*, *Dark Neon*, *Minimal Sketch*.
+- **UI-First Editing:** Controls map automatically to CSS custom properties (`--zd-*`).
+- **Global Library & Sharing:** Import/export custom themes as **`.theme.json`**.
+- **Advanced Custom CSS:** Collapsible CSS panel scoped strictly to the canvas container.
 
-### E. Hatalı Syntax & Geri Al (Ctrl+Z) Davranışı
-- Kullanıcı geçersiz Mermaid sözdizimi yazdığında eski diyagramı ekranda tutmak yerine **tuvali doğrudan temizle**.
-- Tuvalin altında kırmızı bir **`SyntaxErrorBanner`** göster (hata mesajı + mümkünse satır numarası) ve yanına doğrudan son geçerli duruma dönen **`Geri Al (Ctrl+Z)`** butonu koy.
-- `history` yığınına yalnızca geçerli render/aksiyonlar snapshot olarak yazılır.
+### E. Invalid Syntax & Undo Recovery (`Ctrl+Z`)
+- On invalid Mermaid syntax, **clear the canvas immediately** instead of showing a stale diagram.
+- Display a red **`SyntaxErrorBanner`** at the bottom (error message + line number when available) with a direct **`Undo (Ctrl+Z)`** button restoring the last valid snapshot.
+- Only valid renders/actions are recorded in the `history` stack.
 
-### F. Veri Saklama (Local-First) & Çıktılar (Export)
-- **Depolama:** Kesinlikle veritabanı veya bulut kullanılmayacaktır. Tarayıcıda **`IndexedDB` / `localStorage`** üzerinden çalışan, ileride değiştirilebilir modüler bir **`StorageAdapter`** arayüzü kurulacaktır.
-- **Öncelikli Çıktılar:**
-  - **`.json` (AI-Ready Şema):** Başka yapay zekalara prompt olarak verilebilecek sade, Zod ile doğrulanabilir şema (`diagramType`, `mermaidSource`, `theme`, `animation`, `simulationSteps`).
-  - **`.md` (Markdown):** `%%` metadata yorumlu Mermaid çıktısı.
-  - **Obsidian / Markdown `.svg`:** `<script>` içermeyen, saf CSS `@keyframes` animasyonlu bağımsız `.svg` çıktısı (ileri faz/M4).
-- **Could-Have:** Dışarıdan bir LLM'in ürettiği `.json` veya `.md` metnini yapıştırıp tek tıkla animasyonlu/simülasyonlu diyagram oluşturma modalı.
-- **Kapsam Dışı (Şu An İstenmeyen):** `GIF`, `WebM`, `MP4` video çıktıları ve canlı URL paylaşımı.
+### F. Local-First Storage & Exports
+- **Storage:** Zero cloud or backend database. Browser **`IndexedDB` / `localStorage`** behind a replaceable **`StorageAdapter`** interface.
+- **Primary Exports:**
+  - **`.json` (AI-Ready Schema):** Clean, Zod-validated schema for external LLMs (`diagramType`, `mermaidSource`, `theme`, `animation`, `simulationSteps`).
+  - **`.md` (Markdown):** Mermaid fenced block with `%%` metadata comments.
+  - **Obsidian / Markdown `.svg`:** Standalone `<script>`-free `.svg` using pure CSS `@keyframes`.
+- **Could-Have:** Paste an LLM-generated `.json` or `.md` payload to import an animated/simulated diagram in one click.
+- **Out of Scope:** `GIF`, `WebM`, `MP4` video exports and live URL sharing.
 
 ---
 
-## 3. Teknoloji Yığını & Klasör Yapısı
+## 3. Tech Stack & Folder Structure
 - **Stack:** React, TypeScript (strict), Vite, Tailwind CSS, `lucide-react`, Zustand, Zod, CodeMirror 6, Vitest, React Testing Library, Playwright.
-- **Klasör Mimarisi:**
+- **Architecture:**
 
 ```text
 zippy-diagrammer/
 ├── src/
 │   ├── core/
-│   │   ├── contracts/          # DiagramAdapter, StorageAdapter, Theme/Sim arayüzleri
-│   │   ├── schema/             # Zod şemaları (diagram.schema.ts, theme.schema.ts)
+│   │   ├── contracts/          # DiagramAdapter, StorageAdapter, Theme/Sim interfaces
+│   │   ├── schema/             # Zod schemas (diagram.schema.ts, theme.schema.ts)
 │   │   ├── adapters/           # flowchart.ts, sequence.ts (data-zd-id + %% metadata)
 │   │   ├── storage/            # local.ts (IndexedDB / localStorage)
-│   │   ├── history/            # Undo/Redo yığını (hatalı syntax kurtarma dahil)
+│   │   ├── history/            # Undo/Redo stack (including invalid syntax recovery)
 │   │   └── export/             # jsonExporter.ts, mdExporter.ts, svgExporter.ts
 │   ├── engine/
-│   │   ├── animator/           # Otomatik SVG DOM animasyon motoru (Auto-Run)
-│   │   ├── simulator/          # Adım adım yürütücü + opsiyonel caption
-│   │   └── themes/             # Token -> CSS variable (--zd-*) motoru + preset'ler
+│   │   ├── animator/           # Automatic SVG DOM animation engine (Auto-Run)
+│   │   ├── simulator/          # Step-by-step runner + optional caption
+│   │   └── themes/             # Token -> CSS variable (--zd-*) engine + presets
 │   ├── components/
 │   │   ├── layout/             # AppShell.tsx, TopBar.tsx
 │   │   ├── sidebar/            # CodeEditorPanel.tsx, SimulationPanel.tsx, ThemeEditorPanel.tsx
@@ -85,55 +87,55 @@ zippy-diagrammer/
 │   │   └── modals/             # ImportAIModal.tsx
 │   └── app/store/              # useDiagramStore.ts (Zustand)
 └── tests/
-    ├── unit/                   # Vitest & RTL testleri
-    ├── e2e/                    # Playwright E2E testleri
-    └── fixtures/               # Örnek .json ve .mmd dosyaları
+    ├── unit/                   # Vitest & RTL tests
+    ├── e2e/                    # Playwright E2E tests
+    └── fixtures/               # Sample .json and .mmd files
 ```
 
 ---
 
-## 4. Kalite & Test Gereksinimleri
-- **QR-01 (Birim & Şema):** Adaptörler, depolama, `history` yığını ve Zod şemaları **Vitest** ile test edilecek (hedef ≥ %80 çekirdek kapsam).
-- **QR-02 (Bileşen Testleri):** `SyntaxErrorBanner`, `PlaybackDock` ve `ThemeEditorPanel` **React Testing Library** ile doğrulanacak.
-- **QR-03 (E2E Testleri):** Kritik kullanıcı akışları **Playwright** ile doğrulanacak.
-- **QR-04 (Paralel Geliştirme İzolasyonu):** Alt milestone'lar çakışmadan paralel geliştirilebilmesi için sözleşmelere (`src/core/contracts/`) bağlı ve klasör bazlı izole olacak.
+## 4. Quality & Testing Requirements
+- **QR-01 (Unit & Schema):** Adapters, storage, `history` stack, and Zod schemas tested with **Vitest** (target ≥ 80% core coverage).
+- **QR-02 (Component Tests):** `SyntaxErrorBanner`, `PlaybackDock`, and `ThemeEditorPanel` verified with **React Testing Library**.
+- **QR-03 (E2E Tests):** Critical user journeys verified with **Playwright**.
+- **QR-04 (Parallel Isolation):** Sub-milestones depend on `src/core/contracts/` with strict folder isolation.
 
 ---
 
-## 5. Detaylı Milestone ve Alt Milestone Yol Haritası
+## 5. Detailed Milestone Roadmap
 
-- **M0 — Proje İskeleti, Sözleşmeler & Dokümantasyon**
-  - `M0.1 [Bloklayıcı]`: React + TS + Vite + Tailwind + bağımlılık kurulumu, `LICENSE` (MIT), `README.md`.
-  - `M0.2 [Bloklayıcı]`: `src/core/contracts/*` arayüzleri ve Zod şemaları (`diagram.schema.ts`, `theme.schema.ts`).
-  - `M0.3 [Paralel]`: GitHub Actions CI (`typecheck`, `lint`, `vitest`), `vitest.config.ts`, `playwright.config.ts`.
-- **M1 — Depolama, History & Diyagram Adaptörleri (Dalga 2 — Paralel)**
-  - `M1.1`: `StorageAdapter` + `LocalStorageAdapter` (`IndexedDB`/`localStorage` CRUD & dosya indirme/yükleme).
-  - `M1.2`: Zustand store + `history` (yalnızca geçerli render'ları kaydeden `Ctrl+Z` / `Ctrl+Y` yığını).
-  - `M1.3`: `Flowchart` ve `Sequence` adaptörleri, deterministik **`data-zd-id`** SVG eşleştiricisi ve `%%` metadata okuyucu/yazıcı.
-- **M2 — Hibrit Arayüz & Tema Sistemi (Dalga 3 — Paralel)**
-  - `M2.1`: `AppShell` ve `TopBar`.
-  - `M2.2`: `CodeEditorPanel` (`CodeMirror 6`, ~250ms debounce, `%%` gizle/göster).
-  - `M2.3`: `CanvasWorkspace` (Pan/Zoom) ve `ContextualToolbar` (Miro/ArkDraw tarzı hızlı menü).
-  - `M2.4`: `SyntaxErrorBanner` (tuval temizleme + kırmızı uyarı + `Geri Al`).
-  - `M2.5`: `ThemeEditorPanel` (3 preset, UI-first token kontrolleri, `.theme.json` import/export, Advanced Custom CSS).
-- **M3 — Animasyon & Simülasyon Motoru (Dalga 4)**
-  - `M3.1 [Paralel]`: `animatorEngine.ts` (`mermaid-animator` mantığı, `Run` + `Auto-Run`).
-  - `M3.2 [Paralel]`: `simulatorEngine.ts` (adım adım yürütme + opsiyonel `caption`).
-  - `M3.3 [M3.1 & M3.2 sonrası]`: `SimulationPanel.tsx` ve `PlaybackDock.tsx`.
-- **M4 — AI-Ready Export, Obsidian & İçe Aktarma (Dalga 5 — Paralel)**
-  - `M4.1`: `jsonExporter.ts` & `mdExporter.ts` + LLM *"Prompt Şablonu Kopyala"*.
-  - `M4.2`: `ImportAIModal.tsx` (Could-Have: LLM `.json`/`.md` çıktısını doğrulayıp içe aktarma).
-  - `M4.3`: `svgExporter.ts` (Obsidian uyumlu, `<script>` içermeyen CSS `@keyframes` `.svg` çıktısı).
-- **M5 — Kalite Güvencesi, Test Otomasyonu & Risk Doğrulama**
-  - `M5.1 [Dalga 5]`: Vitest & RTL test paketi (`schema`, `adapters`, `storage`, `history`, `engines`, bileşen testleri).
-  - `M5.2 [Dalga 6]`: Playwright E2E testleri (E2E-01 Flowchart senkronizasyon, E2E-02 Hatalı syntax + `Ctrl+Z`, E2E-03 Simülasyon & caption, E2E-04 `Auto-Run`, E2E-05 `.theme.json` import/export, E2E-06 Export doğrulama, E2E-07 50+ düğüm performansı).
-  - `M5.3 [Dalga 6]`: `docs/risk-register.md` ve performans/güvenlik denetimi.
+- **M0 — Project Scaffold, Contracts & Docs**
+  - `M0.1 [Blocker]`: React + TS + Vite + Tailwind + dependencies, MIT `LICENSE`, `README.md`.
+  - `M0.2 [Blocker]`: `src/core/contracts/*` interfaces and Zod schemas (`diagram.schema.ts`, `theme.schema.ts`).
+  - `M0.3 [Parallel]`: GitHub Actions CI (`typecheck`, `lint`, `vitest`), `vitest.config.ts`, `playwright.config.ts`.
+- **M1 — Storage, History & Diagram Adapters (Wave 2 — Parallel)**
+  - `M1.1`: `StorageAdapter` + `LocalStorageAdapter` (`IndexedDB`/`localStorage` CRUD & file transfer).
+  - `M1.2`: Zustand store + valid-render `history` stack (`Ctrl+Z` / `Ctrl+Y`).
+  - `M1.3`: `Flowchart` and `Sequence` adapters, deterministic **`data-zd-id`** SVG annotator, and `%%` metadata codec.
+- **M2 — Hybrid UI & Theme System (Wave 3 — Parallel)**
+  - `M2.1`: `AppShell` and `TopBar`.
+  - `M2.2`: `CodeEditorPanel` (`CodeMirror 6`, ~250ms debounce, `%%` toggle).
+  - `M2.3`: `CanvasWorkspace` (Pan/Zoom) and `ContextualToolbar`.
+  - `M2.4`: `SyntaxErrorBanner` (canvas clear + red alert + `Undo`).
+  - `M2.5`: `ThemeEditorPanel` (3 presets, UI-first token controls, `.theme.json` import/export, Advanced Custom CSS).
+- **M3 — Animation & Simulation Engine (Wave 4)**
+  - `M3.1 [Parallel]`: `animatorEngine.ts` (`Run` + `Auto-Run`).
+  - `M3.2 [Parallel]`: `simulatorEngine.ts` (step-by-step runner + optional `caption`).
+  - `M3.3 [After M3.1 & M3.2]`: `SimulationPanel.tsx` and `PlaybackDock.tsx`.
+- **M4 — AI-Ready Export, Obsidian & Import (Wave 5 — Parallel)**
+  - `M4.1`: `jsonExporter.ts` & `mdExporter.ts` + LLM *"Copy Prompt Template"*.
+  - `M4.2`: `ImportAIModal.tsx` (Could-Have: validate and import LLM `.json`/`.md` payloads).
+  - `M4.3`: `svgExporter.ts` (Obsidian-safe, `<script>`-free CSS `@keyframes` `.svg` export).
+- **M5 — Quality Assurance, Test Automation & Risk Audit**
+  - `M5.1 [Wave 5]`: Vitest & RTL test suite.
+  - `M5.2 [Wave 6]`: Playwright E2E suite (E2E-01 through E2E-07 including 50+ node performance).
+  - `M5.3 [Wave 6]`: `docs/risk-register.md` and security/performance audit.
 
 ---
 
-## 6. Risk Matrisi & Önlemler
-- **R-01 (Mermaid SVG ID Kararsızlığı — Yüksek/Kritik):** `DiagramAdapter` içinde her düğüm ve oka deterministik `data-zd-id` atanacak ve snapshot testiyle korunacak.
-- **R-02 (Çift Yönlü Senkronizasyon Döngüsü — Orta/Yüksek):** Güncellemeler `source: 'code' | 'canvas' | 'system'` etiketi ve ~250ms debounce ile yönetilecek; yalnızca geçerli render'lar `history` yığınına girecek.
-- **R-03 (Obsidian `<script>` Kısıtı — Yüksek/Orta):** Export edilen `.svg` dosyaları saf CSS `@keyframes` kullanacak, `<script>` barındırmayacak.
-- **R-04 (Custom CSS & JSON Güvenliği — Düşük/Yüksek):** Tüm içe aktarımlar Zod ile doğrulanacak; `customCSS` yalnızca tuval konteynerine (scoped) uygulanacak.
-- **R-05 (Paralel Ajan Çakışmaları — Orta/Orta):** `src/core/contracts/` kilitlenecek, her alt milestone kendi klasöründe geliştirilecek.
+## 6. Risk Matrix & Mitigations
+- **R-01 (Mermaid SVG ID Instability — High/Critical):** Assign deterministic `data-zd-id` inside `DiagramAdapter` and protect with snapshot tests.
+- **R-02 (Bidirectional Sync Loop — Medium/High):** Tag mutations with `source: 'code' | 'canvas' | 'system'`, debounce ~250ms, and record only valid renders in `history`.
+- **R-03 (Obsidian `<script>` Restriction — High/Medium):** Exported `.svg` files use pure CSS `@keyframes` with zero `<script>` tags.
+- **R-04 (Custom CSS & JSON Security — Low/High):** Validate all imports with Zod and scope `customCSS` strictly to the canvas container.
+- **R-05 (Parallel Agent Conflicts — Medium/Medium):** Freeze `src/core/contracts/` and isolate each sub-milestone by directory.

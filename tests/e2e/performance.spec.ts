@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 function buildLargeFlowchartMermaid(nodeCount: number): string {
   const lines: string[] = ['flowchart TD'];
   for (let i = 1; i <= nodeCount; i += 1) {
-    lines.push(`  N${i}[Adım ${i}]`);
+    lines.push(`  N${i}[Step ${i}]`);
   }
   for (let i = 1; i < nodeCount; i += 1) {
     lines.push(`  N${i} --> N${i + 1}`);
@@ -22,6 +22,7 @@ test.describe('Zippy Diagrammer — Performance Audit (E2E-07)', () => {
 
     await page.addInitScript(() => {
       window.localStorage.clear();
+      window.localStorage.setItem('zd:locale', 'en');
     });
 
     await page.goto('/');
@@ -50,9 +51,9 @@ test.describe('Zippy Diagrammer — Performance Audit (E2E-07)', () => {
     await expect(page.getByTestId('import-ai-modal')).toBeHidden();
 
     // Wait for first and last nodes to appear in the live preview panel
-    const previewAside = page.getByLabel('Kod ve Önizleme paneli');
-    await expect(previewAside).toContainText('Adım 1', { timeout: 10_000 });
-    await expect(previewAside).toContainText('Adım 55', { timeout: 10_000 });
+    const previewAside = page.getByLabel('Script and Preview panel');
+    await expect(previewAside).toContainText('Step 1', { timeout: 10_000 });
+    await expect(previewAside).toContainText('Step 55', { timeout: 10_000 });
 
     const renderElapsedMs = Date.now() - startTime;
     expect(renderElapsedMs).toBeLessThan(12_000);
@@ -60,7 +61,7 @@ test.describe('Zippy Diagrammer — Performance Audit (E2E-07)', () => {
     // Verify UI remains responsive after rendering 55 nodes
     const interactionStart = Date.now();
     await page.getByTestId('color-mode-toggle-btn').click();
-    await page.getByRole('tab', { name: 'Simülasyon' }).click();
+    await page.getByRole('tab', { name: 'Simulation' }).click();
     await page.getByTestId('add-simulation-step-btn').click();
     await expect(page.getByTestId('simulation-step-count-badge')).toHaveText('1');
     const interactionElapsedMs = Date.now() - interactionStart;

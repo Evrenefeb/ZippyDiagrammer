@@ -773,7 +773,7 @@ export function CanvasWorkspace({
     .filter(Boolean)
     .join(' ');
 
-  // Subscribe to Top Bar commands (`Görünüm` menu: Zoom, Fit, Toggle Grid)
+  // Subscribe to Top Bar commands (`View` menu: Zoom, Fit, Toggle Grid)
   useEffect(() => {
     return subscribeTopBarCommands((command) => {
       if (command.type === 'zoom-in') {

@@ -188,7 +188,7 @@ export function AppShell({
       <TopBar {...topBarProps} store={topBarProps?.store ?? store} />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* LEFT COLUMN: [ Proje | Simülasyon ] Sidebar */}
+        {/* LEFT COLUMN: [ Project | Simulation ] Sidebar */}
         {leftVisible && (
           <>
             <aside

@@ -206,9 +206,9 @@ function SubMenuItem({
 
 /**
  * Single-row hybrid desktop/studio Top Bar (`docs/top-bar-menu-tree.md`):
- * - `Dosya`: strictly Project lifecycle (New, Saved Projects, Save, Rename, Import/Export Project, Delete)
- * - `Diyagram`: per-type submenus (`Flowchart`, `Sequence`, `Class`) with `Yeni`, `İçe Aktar`, `Dışa Aktar`
- *   plus preserved `Akış Yönü`, `Hazır Şablonlar`, and `Varsayılan Şablona Sıfırla`
+ * - `File`: strictly Project lifecycle (New, Saved Projects, Save, Rename, Import/Export Project, Delete)
+ * - `Diagram`: per-type submenus (`Flowchart`, `Sequence`, `Class`) with `New`, `Import`, `Export`
+ *   plus preserved `Direction`, `Templates`, and `Reset to Default Template`
  */
 export function TopBar({
   onExport,
@@ -1048,7 +1048,7 @@ export function TopBar({
               )}
             </div>
 
-            {/* 2. DÜZENLE */}
+            {/* 2. EDIT */}
             <div className="relative">
               <button
                 type="button"
@@ -1127,7 +1127,7 @@ export function TopBar({
               )}
             </div>
 
-            {/* 3. DİYAGRAM (Per-Type Submenus: New / Import / Export + Direction & Templates) */}
+            {/* 3. DIAGRAM (Per-Type Submenus: New / Import / Export + Direction & Templates) */}
             <div className="relative">
               <button
                 type="button"
@@ -1201,7 +1201,7 @@ export function TopBar({
               )}
             </div>
 
-            {/* 4. GÖRÜNÜM */}
+            {/* 4. VIEW */}
             <div className="relative">
               <button
                 type="button"

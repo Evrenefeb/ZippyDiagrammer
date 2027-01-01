@@ -132,7 +132,7 @@ export function parseImportedProjectJson(
   } catch (err) {
     return {
       ok: false,
-      error: `JSON ayrıştırma hatası: ${err instanceof Error ? err.message : String(err)}`,
+      error: `JSON parse error: ${err instanceof Error ? err.message : String(err)}`,
     };
   }
 
@@ -142,7 +142,7 @@ export function parseImportedProjectJson(
     const path = first && first.path.length > 0 ? `${first.path.join('.')}: ` : '';
     return {
       ok: false,
-      error: `Geçersiz proje dosyası: ${path}${first?.message ?? 'Şema uyumsuz.'}`,
+      error: `Invalid project file: ${path}${first?.message ?? 'Schema mismatch.'}`,
     };
   }
 

@@ -142,7 +142,7 @@ export function ProjectPanel() {
           </span>
         </div>
 
-        {/* + Yeni Diyagram CTA */}
+        {/* + New Diagram CTA */}
         <div className="relative">
           <button
             type="button"

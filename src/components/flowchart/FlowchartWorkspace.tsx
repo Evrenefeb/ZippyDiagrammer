@@ -403,7 +403,7 @@ function FlowchartCanvasInner({
     setRfNodes,
   ]);
 
-  // Listen to Top Bar commands (`Düzenle`, `Diyagram`, `Görünüm`)
+  // Listen to Top Bar commands (`Edit`, `Diagram`, `View`)
   useEffect(() => {
     return subscribeTopBarCommands((command) => {
       if (command.type === 'zoom-in') {

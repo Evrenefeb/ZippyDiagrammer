@@ -1,113 +1,113 @@
-# Zippy Diagrammer — Top Bar & 3 Kolonlu Stüdyo Yerleşimi
+# Zippy Diagrammer — Top Bar & 3-Column Studio Layout
 
-Bu doküman, Zippy Diagrammer'ın **tek satır hibrit üst menü çubuğu (`TopBar`)** ve **LiveMermaid tarzı 3 kolonlu stüdyo yerleşimini** tanımlar.
+This document describes Zippy Diagrammer's **single-row hybrid top menu bar (`TopBar`)** and **LiveMermaid-style 3-column studio layout**.
 
-## 1. Top Bar Menü Ağacı
+## 1. Top Bar Menu Tree
 
 ```text
 Zippy Diagrammer
-└── Top Bar (48px — Tek Satır Hibrit)
+└── Top Bar (48px — Single-Row Hybrid)
     │
-    ├── [SOL BÖLGE] Logo + Menü Çubuğu (Hover ile menüler arası geçiş)
+    ├── [LEFT ZONE] Logo + Menu Bar (hover-switching between open menus)
     │   │
-    │   ├── Dosya (Yalnızca Proje İşlemleri)
-    │   │   ├── Yeni Proje
-    │   │   ├── Kayıtlı Projeler ▸             (Liste + Aktif İşareti + Sil)
-    │   │   ├── Projeyi Kaydet                    (Ctrl+S)
-    │   │   ├── Proje Adını Değiştir
+    │   ├── File (Project Lifecycle Only)
+    │   │   ├── New Project
+    │   │   ├── Saved Projects ▸                  (List + Active Check + Delete)
+    │   │   ├── Save Project                      (Ctrl+S)
+    │   │   ├── Rename Project
     │   │   ├── ──────────────────────
-    │   │   ├── Proje İçe Aktar (.json)
-    │   │   ├── Proje Dışa Aktar ▸
-    │   │   │   ├── Proje Paketi (.json)
-    │   │   │   └── Proje Özeti (.md)
+    │   │   ├── Import Project (.json)
+    │   │   ├── Export Project ▸
+    │   │   │   ├── Project Package (.json)
+    │   │   │   └── Project Summary (.md)
     │   │   └── ──────────────────────
-    │   │       └── Projeyi Sil
+    │   │       └── Delete Project
     │   │
-    │   ├── Düzenle
-    │   │   ├── Geri Al                           (Ctrl+Z)
-    │   │   ├── Yinele                            (Ctrl+Y / Ctrl+Shift+Z)
+    │   ├── Edit
+    │   │   ├── Undo                              (Ctrl+Z)
+    │   │   ├── Redo                              (Ctrl+Y / Ctrl+Shift+Z)
     │   │   ├── ──────────────────────
-    │   │   ├── Mermaid Kodunu Kopyala            (Alt+Shift+C)
-    │   │   ├── Seçili Öğeyi Sil                  (Delete)
+    │   │   ├── Copy Mermaid Code                 (Alt+Shift+C)
+    │   │   ├── Delete Selected Element           (Delete)
     │   │   ├── ──────────────────────
-    │   │   ├── Otomatik Yerleşim (Auto-Layout)   (Flowchart için Dagre sıfırlama)
-    │   │   ├── Animasyon Kurallarını Temizle
-    │   │   └── Simülasyon Adımlarını Temizle
+    │   │   ├── Auto-Layout                       (Dagre reset for Flowchart)
+    │   │   ├── Clear Animation Rules
+    │   │   └── Clear Simulation Steps
     │   │
-    │   ├── Diyagram (Aktif Proje İçinde)
-    │   │   ├── Diyagram Tipi ▸
+    │   ├── Diagram (Inside Active Project)
+    │   │   ├── Diagram Type ▸
     │   │   │   ├── Flowchart ▸
-    │   │   │   │   ├── Yeni                      (Alt+Shift+F)
-    │   │   │   │   ├── İçe Aktar (AI JSON / MD)
-    │   │   │   │   └── Dışa Aktar ▸ (.json / .md / .svg / Prompt Kopyala)
+    │   │   │   │   ├── New                       (Alt+Shift+F)
+    │   │   │   │   ├── Import (AI JSON / MD)
+    │   │   │   │   └── Export ▸ (.json / .md / .svg / Copy Prompt)
     │   │   │   ├── Sequence ▸
-    │   │   │   │   ├── Yeni                      (Alt+Shift+S)
-    │   │   │   │   ├── İçe Aktar (AI JSON / MD)
-    │   │   │   │   └── Dışa Aktar ▸ (.json / .md / .svg / Prompt Kopyala)
-    │   │   │   └── Class (Yakında · M6)
-    │   │   ├── Akış Yönü ▸                       (Yalnızca Flowchart aktifken)
-    │   │   │   ├── Yukarıdan Aşağıya (TD)
-    │   │   │   ├── Soldan Sağa (LR)
-    │   │   │   ├── Aşağıdan Yukarıya (BT)
-    │   │   │   └── Sağdan Sola (RL)
+    │   │   │   │   ├── New                       (Alt+Shift+S)
+    │   │   │   │   ├── Import (AI JSON / MD)
+    │   │   │   │   └── Export ▸ (.json / .md / .svg / Copy Prompt)
+    │   │   │   └── Class (Coming Soon · legacy draft note)
+    │   │   ├── Direction ▸                       (Active when Flowchart is selected)
+    │   │   │   ├── Top to Bottom (TD)
+    │   │   │   ├── Left to Right (LR)
+    │   │   │   ├── Bottom to Top (BT)
+    │   │   │   └── Right to Left (RL)
     │   │   ├── ──────────────────────
-    │   │   ├── Hazır Şablonlar ▸
-    │   │   │   ├── API Kimlik Doğrulama Akışı (Sequence)
-    │   │   │   ├── Mikroservis İstek Akışı (Flowchart)
-    │   │   │   └── Onay & Hata Yönetimi (Flowchart)
+    │   │   ├── Preset Templates ▸
+    │   │   │   ├── API Authentication Flow (Sequence)
+    │   │   │   ├── Microservice Request Flow (Flowchart)
+    │   │   │   └── Approval & Error Handling (Flowchart)
     │   │   └── ──────────────────────
-    │   │       └── Varsayılan Şablona Sıfırla
+    │   │       └── Reset to Default Template
     │   │
-    │   ├── Görünüm
-    │   │   ├── Sol Panel: Simülasyon             (Ctrl+B)
-    │   │   ├── Sağ Panel: Kod & Preview          (Alt+Shift+B)
+    │   ├── View
+    │   │   ├── Left Panel: Simulation            (Ctrl+B)
+    │   │   ├── Right Panel: Code & Preview       (Alt+Shift+B)
     │   │   ├── ──────────────────────
-    │   │   ├── Görünüm Modu ▸
-    │   │   │   ├── Açık Mod (Light)
-    │   │   │   └── Koyu Mod (Dark)
+    │   │   ├── Appearance ▸
+    │   │   │   ├── Light Mode
+    │   │   │   └── Dark Mode
     │   │   ├── ──────────────────────
-    │   │   ├── Yakınlaştır                       (Ctrl+=)
-    │   │   ├── Uzaklaştır                        (Ctrl+-)
-    │   │   ├── Ekrana Sığdır (Fit to View)       (Ctrl+0)
+    │   │   ├── Zoom In                           (Ctrl+=)
+    │   │   ├── Zoom Out                          (Ctrl+-)
+    │   │   ├── Fit to View                       (Ctrl+0)
     │   │   ├── ──────────────────────
-    │   │   ├── Izgara (Grid) ▸
-    │   │   │   ├── Izgarayı Göster
+    │   │   ├── Grid ▸
+    │   │   │   ├── Show Grid
     │   │   │   ├── ──────────────────
-    │   │   │   ├── Renk: Otomatik / Açık Gri / Koyu Gri / Gök Mavisi / Beyaz / Özel Renk
-    │   │   │   ├── Kalınlık: 1 px / 1.6 px / 2.4 px / 3.2 px
-    │   │   │   └── Izgarayı Varsayılana Sıfırla
-    │   │   ├── Metadata Yorumlarını Göster (%%)
-    │   │   └── Tam Ekran
+    │   │   │   ├── Color: Auto / Light Gray / Dark Gray / Sky Blue / White / Custom Color
+    │   │   │   ├── Thickness: 1 px / 1.6 px / 2.4 px / 3.2 px
+    │   │   │   └── Reset Grid to Default
+    │   │   ├── Show Metadata Comments (%%)
+    │   │   └── Fullscreen
     │   │
-    │   ├── Oynat
-    │   │   ├── Mod: Animasyon
-    │   │   ├── Mod: Simülasyon
+    │   ├── Run
+    │   │   ├── Mode: Animation
+    │   │   ├── Mode: Simulation
     │   │   ├── ──────────────────────
-    │   │   ├── Oynat / Duraklat                  (Space — simülasyon modunda)
-    │   │   ├── Durdur / Sıfırla
+    │   │   ├── Play / Pause                      (Space — in simulation mode)
+    │   │   ├── Stop / Reset
     │   │   ├── ──────────────────────
-    │   │   ├── Önceki Adım                       (←)
-    │   │   ├── Sonraki Adım                      (→)
+    │   │   ├── Previous Step                     (←)
+    │   │   ├── Next Step                         (→)
     │   │   └── ──────────────────────
-    │   │       └── Auto-Run Aç / Kapat
+    │   │       └── Toggle Auto-Run
     │   │
-    │   └── Yardım
-    │       ├── Klavye Kısayolları                (Ctrl+/)
-    │       ├── Mermaid Hızlı Rehber
+    │   └── Help
+    │       ├── Keyboard Shortcuts                (Ctrl+/)
+    │       ├── Mermaid Quick Guide
     │       ├── ──────────────────────
-    │       └── Zippy Diagrammer Hakkında (Sürüm & Lisans)
+    │       └── About Zippy Diagrammer (Version & License)
     │
-    ├── [ORTA BÖLGE] Aktif Belge
-    │   ├── Diyagram Başlığı (tıkla → satır içi düzenle)
-    │   └── Diyagram Tipi Rozeti (Flowchart / Sequence hızlı geçiş)
+    ├── [CENTER ZONE] Active Document
+    │   ├── Diagram Title (click → inline edit)
+    │   └── Diagram Type Badge (quick switcher)
     │
-    └── [SAĞ BÖLGE] Hızlı Kontroller
-        ├── Geri Al / Yinele ikon butonları
-        └── Açık / Koyu Mod (☀ / 🌙) geçiş butonu
+    └── [RIGHT ZONE] Quick Controls
+        ├── Undo / Redo icon buttons
+        └── Light / Dark Mode (☀ / 🌙) toggle button
 ```
 
-## 2. 3 Kolonlu Stüdyo Yerleşimi
+## 2. 3-Column Studio Layout
 
-- **Sol Kolon (`SimulationPanel`):** Boyutlandırılabilir ve `Ctrl+B` ile açılıp kapatılabilir adım adım simülasyon paneli.
-- **Orta Kolon (Ana Tuval):** Etkileşimli `FlowchartWorkspace` / `SequenceWorkspace`, altta yüzen `SyntaxErrorBanner` ve `PlaybackDock`.
-- **Sağ Kolon (`%50 Script / %50 Preview`):** Boyutlandırılabilir ve `Alt+Shift+B` ile açılıp kapatılabilir dikey bölünmüş konteyner; üstte canlı `CodeEditorPanel`, altta canlı salt-okunur `MermaidPreviewPanel`.
+- **Left Column (`SimulationPanel`):** Resizable step-by-step simulation panel toggled via `Ctrl+B`.
+- **Center Column (Main Canvas):** Interactive `FlowchartWorkspace` / `SequenceWorkspace`, with floating `SyntaxErrorBanner` and `PlaybackDock` at the bottom.
+- **Right Column (`50% Script / 50% Preview`):** Resizable vertical split pane toggled via `Alt+Shift+B`; live `CodeEditorPanel` on top and read-only `MermaidPreviewPanel` below.

@@ -28,7 +28,7 @@ function buildTestSvg(): SVGSVGElement {
 
 describe('M3.3 — PlaybackDock (Dual-Mode Animation & Step Simulation Controls)', () => {
   beforeEach(() => {
-    useLocaleStore.getState().setLocale('tr');
+    useLocaleStore.getState().setLocale('en');
   });
 
   afterEach(() => {
@@ -36,7 +36,7 @@ describe('M3.3 — PlaybackDock (Dual-Mode Animation & Step Simulation Controls)
     vi.restoreAllMocks();
   });
 
-  it('switches cleanly between Animasyon and Simülasyon modes', () => {
+  it('switches cleanly between Animation and Simulation modes', () => {
     const store = createDiagramStore();
     const animator = createAnimatorEngine();
     const simulator = createSimulatorEngine();
@@ -113,7 +113,7 @@ describe('M3.3 — PlaybackDock (Dual-Mode Animation & Step Simulation Controls)
         targetId: 'flowchart:node:A',
         effect: 'highlight',
         durationMs: 1000,
-        caption: '1. Adım: İstek doğrulandı',
+        caption: 'Step 1: Request validated',
       },
       'system',
     );
@@ -131,7 +131,7 @@ describe('M3.3 — PlaybackDock (Dual-Mode Animation & Step Simulation Controls)
         targetId: 'flowchart:node:B',
         effect: 'glow',
         durationMs: 1000,
-        caption: '3. Adım: Yanıt döndürüldü',
+        caption: 'Step 3: Response returned',
       },
       'system',
     );
@@ -159,26 +159,26 @@ describe('M3.3 — PlaybackDock (Dual-Mode Animation & Step Simulation Controls)
     );
     expect(screen.queryByTestId('playback-caption')).toBeNull();
 
-    // Click Oynat -> enters step 1 (1 / 3), shows step 1 caption, button switches to Duraklat
+    // Click Play -> enters step 1 (1 / 3), shows step 1 caption, button switches to Pause
     const playPauseBtn = screen.getByTestId('simulator-play-pause-btn');
-    expect(playPauseBtn).toHaveTextContent('Oynat');
+    expect(playPauseBtn).toHaveTextContent('Play');
     fireEvent.click(playPauseBtn);
 
     expect(playSpy).toHaveBeenCalledTimes(1);
-    expect(playPauseBtn).toHaveTextContent('Duraklat');
+    expect(playPauseBtn).toHaveTextContent('Pause');
     expect(screen.getByTestId('simulation-step-counter')).toHaveTextContent(
       '1 / 3',
     );
     expect(screen.getByTestId('playback-caption')).toHaveTextContent(
-      '1. Adım: İstek doğrulandı',
+      'Step 1: Request validated',
     );
 
-    // Click Duraklat -> pauses playback
+    // Click Pause -> pauses playback
     fireEvent.click(playPauseBtn);
     expect(pauseSpy).toHaveBeenCalledTimes(1);
-    expect(playPauseBtn).toHaveTextContent('Oynat');
+    expect(playPauseBtn).toHaveTextContent('Play');
 
-    // Click İleri -> advances to step 2 (2 / 3), which has NO caption -> caption element removed from DOM!
+    // Click Next -> advances to step 2 (2 / 3), which has NO caption -> caption element removed from DOM!
     fireEvent.click(screen.getByTestId('simulator-next-btn'));
     expect(nextSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('simulation-step-counter')).toHaveTextContent(
@@ -186,16 +186,16 @@ describe('M3.3 — PlaybackDock (Dual-Mode Animation & Step Simulation Controls)
     );
     expect(screen.queryByTestId('playback-caption')).toBeNull();
 
-    // Click İleri -> advances to step 3 (3 / 3) -> caption re-appears!
+    // Click Next -> advances to step 3 (3 / 3) -> caption re-appears!
     fireEvent.click(screen.getByTestId('simulator-next-btn'));
     expect(screen.getByTestId('simulation-step-counter')).toHaveTextContent(
       '3 / 3',
     );
     expect(screen.getByTestId('playback-caption')).toHaveTextContent(
-      '3. Adım: Yanıt döndürüldü',
+      'Step 3: Response returned',
     );
 
-    // Click Geri -> returns to step 2 (2 / 3) -> caption removed again
+    // Click Prev -> returns to step 2 (2 / 3) -> caption removed again
     fireEvent.click(screen.getByTestId('simulator-prev-btn'));
     expect(prevSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('simulation-step-counter')).toHaveTextContent(

@@ -17,6 +17,7 @@ test.describe('Zippy Diagrammer — Core Studio E2E Flows', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.clear();
+      window.localStorage.setItem('zd:locale', 'en');
     });
     await page.goto('/');
     await expect(page.getByTestId('project-panel')).toBeVisible();
@@ -25,8 +26,8 @@ test.describe('Zippy Diagrammer — Core Studio E2E Flows', () => {
   test('E2E-01: renders 3-column studio workspace and syncs code editor with live preview', async ({
     page,
   }) => {
-    await expect(page.getByRole('tab', { name: 'Proje' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Simülasyon' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Project' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Simulation' })).toBeVisible();
     await expect(page.getByTestId('playback-dock')).toBeVisible();
 
     const cmContent = page.locator('.cm-content').first();
@@ -36,16 +37,16 @@ test.describe('Zippy Diagrammer — Core Studio E2E Flows', () => {
     await cmContent.click();
     await page.keyboard.press('Control+A');
     await page.keyboard.insertText(
-      'flowchart TD\n  StartNode[Sipariş Başlat] --> PayNode[Ödeme Onayı]',
+      'flowchart TD\n  StartNode[Start Order] --> PayNode[Payment Confirmed]',
     );
 
     // Preview SVG should render the updated node labels
-    const previewAside = page.getByLabel('Kod ve Önizleme paneli');
-    await expect(previewAside).toContainText('Sipariş Başlat', { timeout: 10_000 });
-    await expect(previewAside).toContainText('Ödeme Onayı', { timeout: 10_000 });
+    const previewAside = page.getByLabel('Script and Preview panel');
+    await expect(previewAside).toContainText('Start Order', { timeout: 10_000 });
+    await expect(previewAside).toContainText('Payment Confirmed', { timeout: 10_000 });
   });
 
-  test('E2E-02: displays SyntaxErrorBanner on invalid Mermaid and recovers via Geri Al (Ctrl+Z)', async ({
+  test('E2E-02: displays SyntaxErrorBanner on invalid Mermaid and recovers via Undo (Ctrl+Z)', async ({
     page,
   }) => {
     // Switch to Sequence diagram (CanvasWorkspace reports syntaxError to store)
@@ -59,11 +60,11 @@ test.describe('Zippy Diagrammer — Core Studio E2E Flows', () => {
     await cmContent.click();
     await page.keyboard.press('Control+A');
     await page.keyboard.insertText(
-      'sequenceDiagram\n  Alice->>Bob: Merhaba\n  Bob-->>Alice: Selam',
+      'sequenceDiagram\n  Alice->>Bob: Hello\n  Bob-->>Alice: Hi',
     );
     await expect(
-      page.getByRole('region', { name: 'Mermaid önizleme' }),
-    ).toContainText('Merhaba', { timeout: 10_000 });
+      page.getByRole('region', { name: 'Mermaid preview' }),
+    ).toContainText('Hello', { timeout: 10_000 });
 
     // Introduce invalid syntax
     await cmContent.click();
@@ -73,20 +74,20 @@ test.describe('Zippy Diagrammer — Core Studio E2E Flows', () => {
     const errorBanner = page.getByTestId('syntax-error-banner');
     await expect(errorBanner).toBeVisible({ timeout: 10_000 });
 
-    // Recover using Geri Al (Ctrl+Z) button
-    await errorBanner.getByRole('button', { name: /Geri Al \(Ctrl\+Z\)/i }).click();
+    // Recover using Undo (Ctrl+Z) button
+    await errorBanner.getByRole('button', { name: /Undo \(Ctrl\+Z\)/i }).click();
 
     await expect(errorBanner).toBeHidden({ timeout: 10_000 });
     await expect(
-      page.getByRole('region', { name: 'Mermaid önizleme' }),
-    ).toContainText('Merhaba', { timeout: 10_000 });
+      page.getByRole('region', { name: 'Mermaid preview' }),
+    ).toContainText('Hello', { timeout: 10_000 });
   });
 
   test('E2E-03: creates simulation steps with caption, plays them, and isolates steps across diagrams', async ({
     page,
   }) => {
     // Open Simulation tab
-    await page.getByRole('tab', { name: 'Simülasyon' }).click();
+    await page.getByRole('tab', { name: 'Simulation' }).click();
     await expect(page.getByTestId('simulation-panel')).toBeVisible();
 
     // Add two simulation steps
@@ -95,8 +96,8 @@ test.describe('Zippy Diagrammer — Core Studio E2E Flows', () => {
     await expect(page.getByTestId('simulation-step-count-badge')).toHaveText('2');
 
     // Fill caption on step 1
-    const step1Caption = page.getByLabel('Adım 1 açıklaması');
-    await step1Caption.fill('İlk adım başlatıldı');
+    const step1Caption = page.getByLabel('Step 1 caption');
+    await step1Caption.fill('First step started');
     await step1Caption.blur();
 
     // Step forward in Simulation Mode and verify caption strip
@@ -105,17 +106,17 @@ test.describe('Zippy Diagrammer — Core Studio E2E Flows', () => {
 
     await expect(page.getByTestId('playback-caption')).toBeVisible();
     await expect(page.getByTestId('playback-caption')).toHaveText(
-      'İlk adım başlatıldı',
+      'First step started',
     );
     await expect(page.getByTestId('simulation-step-counter')).toHaveText('1 / 2');
 
     // Switch to Project tab and add a new Sequence diagram
-    await page.getByRole('tab', { name: 'Proje' }).click();
+    await page.getByRole('tab', { name: 'Project' }).click();
     await page.getByTestId('project-add-diagram-btn').click();
     await page.getByRole('button', { name: 'Sequence' }).click();
 
     // Simulation steps must be strictly isolated (0 steps on the new Sequence diagram)
-    await page.getByRole('tab', { name: 'Simülasyon' }).click();
+    await page.getByRole('tab', { name: 'Simulation' }).click();
     await expect(page.getByTestId('simulation-step-count-badge')).toHaveText('0');
     await expect(page.getByTestId('playback-caption')).toBeHidden();
   });
@@ -165,7 +166,7 @@ test.describe('Zippy Diagrammer — Core Studio E2E Flows', () => {
     await expect(page.getByTestId('project-panel')).toContainText(
       'Order Checkout Flow',
     );
-    await expect(page.getByTestId('project-panel')).toContainText('2 diyagram');
+    await expect(page.getByTestId('project-panel')).toContainText('2 diagrams');
   });
 
   test('E2E-06: toggles Light/Dark mode and customizes Grid settings from TopBar', async ({
@@ -179,13 +180,13 @@ test.describe('Zippy Diagrammer — Core Studio E2E Flows', () => {
     const toggledLabel = await toggleBtn.getAttribute('aria-label');
     expect(toggledLabel).not.toBe(initialLabel);
 
-    // Open Görünüm menu and verify Izgara (Grid) submenu exists
-    await page.getByRole('menuitem', { name: 'Görünüm', exact: true }).click();
-    const gridMenuTrigger = page.getByRole('menuitem', { name: /Izgara/i });
+    // Open View menu and verify Grid submenu exists
+    await page.getByRole('menuitem', { name: 'View', exact: true }).click();
+    const gridMenuTrigger = page.getByRole('menuitem', { name: /Grid/i });
     await expect(gridMenuTrigger).toBeVisible();
     await gridMenuTrigger.hover();
     await expect(
-      page.getByRole('menuitem', { name: /Izgarayı Göster/i }),
+      page.getByRole('menuitem', { name: /Show Grid/i }),
     ).toBeVisible();
   });
 });

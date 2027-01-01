@@ -277,7 +277,7 @@ export function PlaybackDock({
       )}
 
       <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-700/80 bg-slate-900/95 px-3 py-2 text-slate-100 shadow-2xl backdrop-blur-md">
-        {/* Mode Switcher: [ Animasyon | Simülasyon ] */}
+        {/* Mode Switcher: [ Animation | Simulation ] */}
         <div
           role="group"
           aria-label={D.modeSelectorAria}

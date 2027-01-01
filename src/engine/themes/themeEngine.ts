@@ -487,14 +487,14 @@ export function parseThemeJson(
   } catch (cause) {
     const detail = cause instanceof Error ? cause.message : String(cause);
     return err({
-      message: `Geçersiz JSON formatı: ${detail}`,
+      message: `Invalid JSON format: ${detail}`,
       rawError: detail,
     });
   }
 
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return err({
-      message: 'Tema dosyası bir JSON nesnesi olmalıdır.',
+      message: 'Theme file must be a JSON object.',
     });
   }
 
@@ -504,7 +504,7 @@ export function parseThemeJson(
       .map((issue) => `${issue.path.join('.') || 'theme'}: ${issue.message}`)
       .join('; ');
     return err({
-      message: `Geçersiz tema şeması: ${issueMessage}`,
+      message: `Invalid theme schema: ${issueMessage}`,
       rawError: result.error.message,
     });
   }
@@ -515,7 +515,7 @@ export function parseThemeJson(
   } catch (cause) {
     const detail = cause instanceof Error ? cause.message : String(cause);
     return err({
-      message: `Güvensiz veya hatalı customCSS: ${detail}`,
+      message: `Unsafe or invalid customCSS: ${detail}`,
       rawError: detail,
     });
   }

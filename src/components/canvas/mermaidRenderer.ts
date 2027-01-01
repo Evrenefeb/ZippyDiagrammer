@@ -193,7 +193,7 @@ export async function renderMermaidWithAnnotations(
     return {
       ok: false,
       error: {
-        message: `Bu diyagram türü için adaptör bulunamadı: "${diagramType}".`,
+        message: `No adapter found for diagram type: "${diagramType}".`,
       },
     };
   }
@@ -226,7 +226,7 @@ export async function renderMermaidWithAnnotations(
     return {
       ok: false,
       error: {
-        message: rawMessage.split('\n')[0]?.trim() || 'Mermaid sözdizimi hatası.',
+        message: rawMessage.split('\n')[0]?.trim() || 'Mermaid syntax error.',
         ...(line !== undefined ? { line } : {}),
         rawError: rawMessage,
       },
@@ -248,7 +248,7 @@ export async function renderMermaidWithAnnotations(
     return {
       ok: false,
       error: {
-        message: 'Render edilen SVG çıktısı ayrıştırılamadı.',
+        message: 'Failed to parse rendered SVG output.',
         rawError: parseErrorNode?.textContent ?? undefined,
       },
     };

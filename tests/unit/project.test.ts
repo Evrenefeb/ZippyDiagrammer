@@ -17,6 +17,7 @@ import {
   ProjectDocumentSchema,
   type ProjectDocument,
 } from '@/core/schema/project.schema';
+import { useLocaleStore } from '@/i18n';
 import {
   deleteProjectFromStorage,
   getActiveProjectIdFromStorage,
@@ -38,6 +39,7 @@ function loadValidProjectFixture(): ProjectDocument {
 
 function resetStores(): void {
   window.localStorage.clear();
+  useLocaleStore.getState().setLocale('en');
   useProjectStore.setState({
     isProjectInitialized: false,
     activeProject: null,
@@ -165,13 +167,13 @@ describe('projectExporter (JSON roundtrip & Markdown summary)', () => {
     const syntaxErr = parseImportedProjectJson('{invalid');
     expect(syntaxErr.ok).toBe(false);
     if (!syntaxErr.ok) {
-      expect(syntaxErr.error).toContain('JSON ayrıştırma hatası');
+      expect(syntaxErr.error).toContain('JSON parse error');
     }
 
     const schemaErr = parseImportedProjectJson(JSON.stringify({ id: 'x', diagrams: [] }));
     expect(schemaErr.ok).toBe(false);
     if (!schemaErr.ok) {
-      expect(schemaErr.error).toContain('Geçersiz proje dosyası');
+      expect(schemaErr.error).toContain('Invalid project file');
     }
   });
 
@@ -184,9 +186,9 @@ describe('projectExporter (JSON roundtrip & Markdown summary)', () => {
     expect(markdown).toContain('## 1. Checkout Flowchart (`flowchart`)');
     expect(markdown).toContain('## 2. Auth Sequence (`sequence`)');
     expect(markdown).toContain('```mermaid');
-    expect(markdown).toContain('Sepet incelenir');
-    expect(markdown).toContain('Giriş isteği gönderilir');
-    expect(markdown).toContain('Başarılı yanıt döner');
+    expect(markdown).toContain('Cart is reviewed');
+    expect(markdown).toContain('Login request is sent');
+    expect(markdown).toContain('Success response is returned');
   });
 });
 
@@ -216,7 +218,7 @@ describe('useProjectStore (multi-diagram switching & simulation isolation)', () 
         targetId: 'flowchart:node:B',
         effect: 'glow',
         durationMs: 900,
-        caption: 'Ödeme alınır',
+        caption: 'Payment is collected',
       },
       'canvas',
     );
@@ -236,7 +238,7 @@ describe('useProjectStore (multi-diagram switching & simulation isolation)', () 
     useProjectStore.getState().selectDiagram('diag-flow-1');
     expect(useDiagramStore.getState().simulationSteps).toHaveLength(2);
     expect(useDiagramStore.getState().simulationSteps[1]?.caption).toBe(
-      'Ödeme alınır',
+      'Payment is collected',
     );
   });
 
@@ -256,21 +258,21 @@ describe('useProjectStore (multi-diagram switching & simulation isolation)', () 
   });
 
   it('supports adding, renaming, duplicating, and deleting diagrams inside a project', () => {
-    useProjectStore.getState().createProject('Test Projesi');
+    useProjectStore.getState().createProject('Test Project');
     expect(useProjectStore.getState().activeProject?.diagrams).toHaveLength(1);
 
     const added = useProjectStore
       .getState()
-      .addDiagramToProject('sequence', 'Login Akışı');
+      .addDiagramToProject('sequence', 'Login Flow');
     expect(added).not.toBeNull();
     expect(useProjectStore.getState().activeProject?.diagrams).toHaveLength(2);
-    expect(useDiagramStore.getState().title).toBe('Login Akışı');
+    expect(useDiagramStore.getState().title).toBe('Login Flow');
 
-    useProjectStore.getState().renameDiagram(added!.id, 'Giriş Akışı v2');
-    expect(useDiagramStore.getState().title).toBe('Giriş Akışı v2');
+    useProjectStore.getState().renameDiagram(added!.id, 'Login Flow v2');
+    expect(useDiagramStore.getState().title).toBe('Login Flow v2');
 
     const copy = useProjectStore.getState().duplicateDiagram(added!.id);
-    expect(copy?.title).toBe('Giriş Akışı v2 (Kopya)');
+    expect(copy?.title).toBe('Login Flow v2 (Copy)');
     expect(useProjectStore.getState().activeProject?.diagrams).toHaveLength(3);
 
     useProjectStore.getState().deleteDiagramFromProject(copy!.id);

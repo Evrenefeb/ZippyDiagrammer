@@ -20,7 +20,7 @@ const validProjectRaw = readFileSync(
 
 function resetStores(): void {
   window.localStorage.clear();
-  useLocaleStore.getState().setLocale('tr');
+  useLocaleStore.getState().setLocale('en');
   useProjectStore.setState({
     isProjectInitialized: false,
     activeProject: null,
@@ -40,7 +40,7 @@ describe('ProjectPanel', () => {
 
   it('shows loading state when no active project is initialized', () => {
     render(<ProjectPanel />);
-    expect(screen.getByText('Proje yükleniyor...')).toBeInTheDocument();
+    expect(screen.getByText('Loading project...')).toBeInTheDocument();
   });
 
   it('renders project title, diagram list, and simulation step badges', () => {
@@ -51,11 +51,11 @@ describe('ProjectPanel', () => {
 
     expect(screen.getByTestId('project-panel')).toBeInTheDocument();
     expect(screen.getByText('E-Commerce Architecture')).toBeInTheDocument();
-    expect(screen.getByText('2 diyagram')).toBeInTheDocument();
+    expect(screen.getByText('2 diagrams')).toBeInTheDocument();
     expect(screen.getByText('Checkout Flowchart')).toBeInTheDocument();
     expect(screen.getByText('Auth Sequence')).toBeInTheDocument();
-    expect(screen.getByText('1 adım')).toBeInTheDocument();
-    expect(screen.getByText('2 adım')).toBeInTheDocument();
+    expect(screen.getByText('1 steps')).toBeInTheDocument();
+    expect(screen.getByText('2 steps')).toBeInTheDocument();
   });
 
   it('adds a new diagram, switches active diagram, and isolates simulation steps', async () => {
@@ -74,7 +74,7 @@ describe('ProjectPanel', () => {
     await user.click(screen.getByTestId('project-add-diagram-btn'));
     await user.click(screen.getByRole('button', { name: 'Flowchart' }));
 
-    expect(screen.getByText('3 diyagram')).toBeInTheDocument();
+    expect(screen.getByText('3 diagrams')).toBeInTheDocument();
     expect(useDiagramStore.getState().diagramType).toBe('flowchart');
     expect(useDiagramStore.getState().simulationSteps).toHaveLength(0);
   });
@@ -87,7 +87,7 @@ describe('ProjectPanel', () => {
     render(<ProjectPanel />);
 
     // Rename project
-    await user.click(screen.getByTitle('Proje adını düzenle'));
+    await user.click(screen.getByTitle('Rename project'));
     const input = screen.getByDisplayValue('E-Commerce Architecture');
     await user.clear(input);
     await user.type(input, 'Zippy Studio Suite{Enter}');
@@ -98,8 +98,8 @@ describe('ProjectPanel', () => {
     );
 
     // Delete Auth Sequence
-    await user.click(screen.getByRole('button', { name: 'Sil: Auth Sequence' }));
+    await user.click(screen.getByRole('button', { name: 'Delete: Auth Sequence' }));
     expect(screen.queryByText('Auth Sequence')).not.toBeInTheDocument();
-    expect(screen.getByText('1 diyagram')).toBeInTheDocument();
+    expect(screen.getByText('1 diagrams')).toBeInTheDocument();
   });
 });

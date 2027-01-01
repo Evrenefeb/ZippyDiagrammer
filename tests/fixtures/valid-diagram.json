@@ -28,7 +28,7 @@
       "targetId": "flowchart:node:A",
       "effect": "highlight",
       "durationMs": 1000,
-      "caption": "Kullanıcı siparişi başlatır"
+      "caption": "User starts the order"
     },
     {
       "id": "sim-step-2",
@@ -36,7 +36,7 @@
       "targetId": "flowchart:edge:A->B:0",
       "effect": "flow",
       "durationMs": 1200,
-      "caption": "İstek doğrulama servisine iletilir"
+      "caption": "Request is forwarded to validation service"
     },
     {
       "id": "sim-step-3",
@@ -44,7 +44,7 @@
       "targetId": "flowchart:node:C",
       "effect": "glow",
       "durationMs": 1000,
-      "caption": "Sipariş tamamlanır"
+      "caption": "Order is completed"
     }
   ],
   "createdAt": "2026-04-01T10:00:00.000Z",

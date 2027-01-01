@@ -23,7 +23,7 @@ function makeValidParsedDiagram(rawSource: string): ParsedDiagram {
 
 describe('SyntaxErrorBanner', () => {
   beforeEach(() => {
-    useLocaleStore.getState().setLocale('tr');
+    useLocaleStore.getState().setLocale('en');
   });
 
   afterEach(() => {
@@ -51,10 +51,10 @@ describe('SyntaxErrorBanner', () => {
     expect(banner).toBeInTheDocument();
     expect(banner).toHaveAttribute('role', 'alert');
     expect(banner).toHaveAttribute('aria-live', 'assertive');
-    expect(screen.getByText('Geçersiz Mermaid sözdizimi')).toBeInTheDocument();
+    expect(screen.getByText('Invalid Mermaid syntax')).toBeInTheDocument();
     expect(screen.getByText('Unexpected token "-->"')).toBeInTheDocument();
     expect(screen.getByTestId('syntax-error-line-badge')).toHaveTextContent(
-      'Satır 4',
+      'Line 4',
     );
   });
 
@@ -69,7 +69,7 @@ describe('SyntaxErrorBanner', () => {
     render(<SyntaxErrorBanner store={store} />);
 
     expect(screen.getByTestId('syntax-error-line-badge')).toHaveTextContent(
-      'Satır 4, Sütun 12',
+      'Line 4, Column 12',
     );
   });
 
@@ -111,7 +111,7 @@ describe('SyntaxErrorBanner', () => {
     render(<SyntaxErrorBanner store={store} />);
 
     const undoButton = screen.getByRole('button', {
-      name: /Geri Al \(Ctrl\+Z\)/i,
+      name: /Undo \(Ctrl\+Z\)/i,
     });
     expect(undoButton).toBeEnabled();
 
@@ -124,7 +124,7 @@ describe('SyntaxErrorBanner', () => {
     expect(screen.queryByTestId('syntax-error-banner')).not.toBeInTheDocument();
   });
 
-  it('disables Geri Al (Ctrl+Z) button when canUndo is false', () => {
+  it('disables Undo (Ctrl+Z) button when canUndo is false', () => {
     const store = createDiagramStore();
     store.getState().reportSyntaxError({
       message: 'Invalid Mermaid header',
@@ -136,7 +136,7 @@ describe('SyntaxErrorBanner', () => {
     render(<SyntaxErrorBanner store={store} />);
 
     const undoButton = screen.getByRole('button', {
-      name: /Geri Al \(Ctrl\+Z\)/i,
+      name: /Undo \(Ctrl\+Z\)/i,
     });
     expect(undoButton).toBeDisabled();
   });

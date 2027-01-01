@@ -104,7 +104,7 @@ describe('jsonExporter & AIImportPayloadSchema', () => {
 
     expect(bundle.llmPromptTemplate).toContain('flowchart:node:<NodeId>');
     expect(bundle.llmPromptTemplate).toContain('Simulation Flow');
-    expect(bundle.llmPromptTemplate).toContain('Kullanıcı siparişi başlatır');
+    expect(bundle.llmPromptTemplate).toContain('User starts the order');
     expect(bundle.llmPromptTemplate).toContain('```json');
   });
 
@@ -135,7 +135,7 @@ describe('mdExporter & narrativeBuilder', () => {
     expect(narrative).toContain('## Simulation Flow (Step by Step)');
     expect(narrative).toContain('Node: Start');
     expect(narrative).toContain('Edge: Start → Validate');
-    expect(narrative).toContain('Kullanıcı siparişi başlatır');
+    expect(narrative).toContain('User starts the order');
     expect(narrative).toContain('## Animation Rules');
     expect(narrative).toContain('Auto-Run `On`');
     expect(narrative).toContain('Effect: `flow`');
@@ -214,8 +214,8 @@ describe('svgExporter (Obsidian-safe pure CSS animations & simulation timeline)'
     expect(output).toContain('zd-export-sim-flow-beads');
     expect(output).toMatch(/data-zd-sim-flow-overlay="flowchart:edge:A-(?:>|&gt;)B:0"/);
     expect(output).toContain('data-zd-export-captions="true"');
-    expect(output).toContain('1 / 3 · Kullanıcı siparişi başlatır');
-    expect(output).toContain('3 / 3 · Sipariş tamamlanır');
+    expect(output).toContain('1 / 3 · User starts the order');
+    expect(output).toContain('3 / 3 · Order is completed');
   });
 
   it('omits animations and captions when includeAnimations is false', () => {

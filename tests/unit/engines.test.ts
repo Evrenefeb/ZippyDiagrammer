@@ -313,7 +313,7 @@ describe('M3.2 — ZippySimulatorEngine (Step-by-Step Simulation & Captions)', (
       targetId: 'flowchart:node:A',
       effect: 'highlight',
       durationMs: 300,
-      caption: '  Kullanıcı isteği başlatır  ',
+      caption: '  User initiates request  ',
     },
     {
       id: 's-3',
@@ -344,7 +344,7 @@ describe('M3.2 — ZippySimulatorEngine (Step-by-Step Simulation & Captions)', (
     expect(sim.getState().status).toBe('paused');
     expect(sim.getState().currentStepIndex).toBe(0);
     expect(sim.getState().currentStep?.id).toBe('s-1');
-    expect(sim.getState().activeCaption).toBe('Kullanıcı isteği başlatır');
+    expect(sim.getState().activeCaption).toBe('User initiates request');
 
     const nodeA = svg.querySelector('[data-zd-id="flowchart:node:A"]');
     const nodeB = svg.querySelector('[data-zd-id="flowchart:node:B"]');

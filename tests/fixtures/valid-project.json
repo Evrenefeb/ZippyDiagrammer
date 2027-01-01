@@ -34,7 +34,7 @@
           "targetId": "flowchart:node:A",
           "effect": "highlight",
           "durationMs": 1000,
-          "caption": "Sepet incelenir"
+          "caption": "Cart is reviewed"
         }
       ],
       "createdAt": "2026-04-01T10:00:00.000Z",
@@ -60,7 +60,7 @@
           "targetId": "sequence:msg:0:Client->API",
           "effect": "flow",
           "durationMs": 1200,
-          "caption": "Giriş isteği gönderilir"
+          "caption": "Login request is sent"
         },
         {
           "id": "seq-sim-2",
@@ -68,7 +68,7 @@
           "targetId": "sequence:msg:1:API->Client",
           "effect": "highlight",
           "durationMs": 1000,
-          "caption": "Başarılı yanıt döner"
+          "caption": "Success response is returned"
         }
       ],
       "createdAt": "2026-04-01T10:01:00.000Z",
