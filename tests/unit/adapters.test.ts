@@ -821,7 +821,7 @@ describe('SequenceAdapter', () => {
 
 describe('DefaultDiagramAdapterRegistry', () => {
   it('registers, retrieves, lists, and auto-detects Flowchart and Sequence adapters', () => {
-    expect(defaultAdapterRegistry.list()).toHaveLength(2);
+    expect(defaultAdapterRegistry.list()).toHaveLength(6);
     expect(defaultAdapterRegistry.get('flowchart')).toBe(flowchartAdapter);
     expect(defaultAdapterRegistry.get('sequence')).toBe(sequenceAdapter);
 
@@ -842,6 +842,6 @@ describe('DefaultDiagramAdapterRegistry', () => {
     expect(customRegistry.list()).toHaveLength(0);
     customRegistry.register(new FlowchartAdapter());
     customRegistry.register(new SequenceAdapter());
-    expect(createDefaultAdapterRegistry().list()).toHaveLength(2);
+    expect(createDefaultAdapterRegistry().list()).toHaveLength(6);
   });
 });
