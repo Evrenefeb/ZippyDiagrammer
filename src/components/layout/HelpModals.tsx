@@ -206,7 +206,7 @@ export function HelpModals({ activeModal, onClose }: HelpModalsProps) {
                     Zippy Diagrammer
                   </div>
                   <div className="text-xs text-slate-400">
-                    v0.9.0 · MIT · {t.helpModals.aboutTagline}
+                    v0.9.3 · MIT · {t.helpModals.aboutTagline}
                   </div>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 {
   "name": "zippy-diagrammer",
   "private": true,
-  "version": "0.9.2",
+  "version": "0.9.3",
   "description": "Local-First hybrid Mermaid diagram editor with dual-mode Animation & Step Simulation",
   "license": "MIT",
   "type": "module",
